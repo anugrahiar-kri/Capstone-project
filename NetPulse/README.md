@@ -1,4 +1,5 @@
-<img width="2749" height="1557" alt="Screenshot 2026-12-01 151653" src="https://github.com/user-attachments/assets/eb828782-bd54-4caa-9af7-d262a79e0604" />
+![Uploading screencapture-127-0-0-1-8000-docs-2026-12-01-15_18_31.png…]()
+
 
 
 # NetPulse - Network Monitoring API
