@@ -1,4 +1,3 @@
-![Uploading screencapture-127-0-0-1-8000-docs-2026-12-01-15_18_31.png…]()
 
 
 
@@ -6,7 +5,8 @@
 
 A layered FastAPI device-monitoring application with in-memory storage and offline-transition alerts.
 
-## Project Structure
+## Project Structure<img width="2867" height="1899" alt="screencapture-127-0-0-1-8000-docs-2026-12-01-15_18_31" src="https://github.com/user-attachments/assets/3dfb5686-a1ab-4896-961a-c93ae6a9a0bd" />
+
 
 - **app/main.py** - FastAPI application entry point
 - **app/models.py** - Pydantic data models for validation
