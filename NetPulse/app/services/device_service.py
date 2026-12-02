@@ -1,4 +1,4 @@
-from app.repositories.device_repository import InMemoryDeviceRepository
+﻿from app.repositories.contracts import DeviceRepository
 from app.events import create_offline_alert
 
 
@@ -11,7 +11,7 @@ class DeviceNotFoundError(Exception):
 
 
 class DeviceService:
-    def __init__(self, repository: InMemoryDeviceRepository):
+    def __init__(self, repository: DeviceRepository):
         self.repository = repository
 
     def register(self, device_id: str, name: str, device_type: str, 
@@ -54,3 +54,21 @@ class DeviceService:
             create_offline_alert(self.repository, device_id)
         
         return updated_device
+
+    def get_device_summary(self) -> dict:
+        """Get a summary of all devices with counts and unique types."""
+        devices = self.repository.list_devices()
+        
+        total_devices = len(devices)
+        online_count = sum(1 for d in devices if d["status"] == "online")
+        offline_count = sum(1 for d in devices if d["status"] == "offline")
+        
+        # Get unique device types and sort them
+        unique_types = sorted(set(d["device_type"] for d in devices))
+        
+        return {
+            "total_devices": total_devices,
+            "online_count": online_count,
+            "offline_count": offline_count,
+            "device_types": unique_types
+        }

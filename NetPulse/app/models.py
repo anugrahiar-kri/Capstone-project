@@ -1,4 +1,4 @@
-from pydantic import BaseModel, field_validator
+﻿from pydantic import BaseModel, field_validator
 from ipaddress import IPv4Address
 from typing import Literal
 from datetime import datetime
@@ -37,3 +37,16 @@ class AlertResponse(BaseModel):
     device_id: str
     message: str
     timestamp: str
+
+
+class DeviceSummary(BaseModel):
+    total_devices: int
+    online_count: int
+    offline_count: int
+    device_types: list[str]
+
+
+class ProbeResponse(BaseModel):
+    device_id: str
+    reachable: bool
+    simulated: bool

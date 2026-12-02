@@ -130,3 +130,56 @@ def test_multiple_devices_independent_alerts(service, repository):
     assert len(alerts) == 2
     assert alerts[0]["device_id"] == "RTR-101"
     assert alerts[1]["device_id"] == "RTR-102"
+
+
+def test_get_device_summary_empty():
+    """Test device summary with no devices."""
+    repo = InMemoryDeviceRepository()
+    service = DeviceService(repo)
+    
+    summary = service.get_device_summary()
+    
+    assert summary["total_devices"] == 0
+    assert summary["online_count"] == 0
+    assert summary["offline_count"] == 0
+    assert summary["device_types"] == []
+
+
+def test_get_device_summary_with_devices():
+    """Test device summary with multiple devices of different types and statuses."""
+    repo = InMemoryDeviceRepository()
+    service = DeviceService(repo)
+    
+    # Add devices with different types and statuses
+    service.register("router-1", "Router 1", "Router", "192.168.1.1", "online")
+    service.register("switch-1", "Switch 1", "Switch", "192.168.1.2", "online")
+    service.register("pc-1", "PC 1", "PC", "192.168.1.3", "online")
+    service.register("router-2", "Router 2", "Router", "192.168.1.4", "online")
+    
+    # Set some to offline
+    service.update_status("switch-1", "offline")
+    service.update_status("pc-1", "offline")
+    
+    summary = service.get_device_summary()
+    
+    assert summary["total_devices"] == 4
+    assert summary["online_count"] == 2  # router-1, router-2
+    assert summary["offline_count"] == 2  # switch-1, pc-1
+    assert sorted(summary["device_types"]) == ["PC", "Router", "Switch"]
+
+
+def test_get_device_summary_device_types_sorted():
+    """Test that device_types in summary are sorted alphabetically."""
+    repo = InMemoryDeviceRepository()
+    service = DeviceService(repo)
+    
+    # Add in non-alphabetical order
+    service.register("z-device", "Device Z", "Zebra", "192.168.1.1", "online")
+    service.register("a-device", "Device A", "Apple", "192.168.1.2", "online")
+    service.register("m-device", "Device M", "Mango", "192.168.1.3", "online")
+    
+    summary = service.get_device_summary()
+    
+    # Must be alphabetically sorted
+    assert summary["device_types"] == ["Apple", "Mango", "Zebra"]
+    assert summary["device_types"] == sorted(summary["device_types"])
