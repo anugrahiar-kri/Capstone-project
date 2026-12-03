@@ -1,5 +1,6 @@
 
-<img width="2867" height="1899" alt="screencapture-127-0-0-1-8000-docs-2026-12-01-15_18_31" src="https://github.com/user-attachments/assets/3dfb5686-a1ab-4896-961a-c93ae6a9a0bd" />
+<img width="2867" height="2296" alt="screencapture-127-0-0-1-8000-docs-2026-12-02-14_59_05" src="https://github.com/user-attachments/assets/c561080e-ab42-4b99-9523-ca2d7998e68c" />
+
 
 # NetPulse - Network Monitoring API
 
