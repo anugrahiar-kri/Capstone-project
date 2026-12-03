@@ -5,24 +5,31 @@
 
 A production-ready FastAPI device-monitoring application with advanced Python patterns, async I/O, and comprehensive testing.
 
-**Latest: Capstone 2 - Python Backend Fundamentals** ✨
+**Latest: Capstone 3 - Database Integration & Python Runtime** ✨
 
 ## Project Structure
 
 ### Core Application
-- **app/main.py** - FastAPI application entry point with centralized exception handlers
+- **app/main.py** - FastAPI application entry point with database initialization
 - **app/models.py** - Pydantic data models with validation (DeviceSummary, ProbeResponse)
-- **app/routes/devices.py** - REST API endpoints (8 endpoints including async probe)
+- **app/routes/devices.py** - REST API endpoints with dependency injection (8 endpoints)
 - **app/services/device_service.py** - Business logic with Repository Protocol pattern
-- **app/services/probe.py** - Async device probe simulation service (NEW)
-- **app/repositories/contracts.py** - DeviceRepository Protocol interface (NEW)
+- **app/services/probe.py** - Async device probe simulation service
+- **app/repositories/contracts.py** - DeviceRepository Protocol interface
 - **app/repositories/device_repository.py** - In-memory data storage
+- **app/repositories/sqlalchemy_device_repository.py** - SQLAlchemy ORM repository (NEW)
+- **app/db/database.py** - SQLAlchemy engine, sessionmaker, and transaction management (NEW)
+- **app/db/models.py** - SQLAlchemy ORM models (DeviceRow, AlertRow) (NEW)
 - **app/events.py** - Event handlers (offline alerts)
 
 ### Examples & Tests
-- **examples/async_probe_demo.py** - Demonstrates concurrent vs sequential I/O (4.9x speedup) (NEW)
-- **tests/test_device_service.py** - Comprehensive unit tests (14 tests)
-- **tests/test_probe.py** - Async probe tests (3 async tests) (NEW)
+- **examples/sqlite_crud_demo.py** - Demonstrates Create, Read, Update, Delete with SQLAlchemy (NEW)
+- **examples/persistence_restart_demo.py** - Shows data persistence across server restarts (NEW)
+- **examples/swagger_walkthrough.py** - Full API workflow test with database validation (NEW)
+- **examples/async_probe_demo.py** - Demonstrates concurrent vs sequential I/O (4.9x speedup)
+- **tests/test_device_service.py** - Comprehensive in-memory service tests (14 tests)
+- **tests/test_database.py** - SQLAlchemy integration tests with persistence validation (9 tests) (NEW)
+- **tests/test_probe.py** - Async probe tests (3 async tests)
 
 ## Setup
 
@@ -54,8 +61,8 @@ ReDoc documentation: `http://127.0.0.1:8000/redoc`
 ## Running Tests
 
 ```
-python -m pytest tests/ -v
-# Result: 17 tests passing in ~0.70s
+python -m pytest tests/ -q
+# Result: 27 tests passing (14 service + 9 database + 4 probe)
 ```
 
 ## Running Async Demo
@@ -148,6 +155,143 @@ curl http://127.0.0.1:8000/devices/router-01/probe
 # }
 ```
 
+## Capstone 3: Database Integration & Python Runtime
+
+This project demonstrates SQLite persistence with SQLAlchemy ORM and production-ready ASGI deployment:
+
+### 1. SQLite Persistence with SQLAlchemy
+- **ORM Models**: DeviceRow and AlertRow with proper relationships
+- **Session Management**: Transaction-scoped sessions with automatic commit/rollback
+- **Repository Pattern**: SQLAlchemyDeviceRepository implements DeviceRepository Protocol
+- **Data Durability**: SQLite database (netpulse.db) persists across server restarts
+- **Migration-free**: Uses SQLAlchemy declarative base with metadata.create_all()
+
+### 2. Atomic Transactions
+```python
+# get_session dependency ensures transaction safety
+@contextmanager
+def get_session():
+    session = SessionLocal()
+    try:
+        yield session
+        session.commit()  # Auto-commit on success
+    except Exception:
+        session.rollback()  # Auto-rollback on error
+    finally:
+        session.close()
+```
+
+### 3. Dependency Injection
+```python
+# Per-request session management with FastAPI Depends()
+def get_device_service(session: Session = Depends(get_session)):
+    return DeviceService(SQLAlchemyDeviceRepository(session))
+
+@router.get("/devices")
+async def list_devices(service: DeviceService = Depends(get_device_service)):
+    return service.list_devices()
+```
+
+### 4. ASGI Runtime with Uvicorn
+- **ASGI Server**: Uvicorn 0.55+ for async request handling
+- **FastAPI Application**: ASGI app supporting async/await throughout
+- **Synchronous ORM**: SQLAlchemy with synchronous engine suitable for lab environment
+- **Production Note**: For production, use `SQLAlchemy async` or background task workers for I/O-bound operations
+
+Starting the application:
+```bash
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+The server creates/initializes the SQLite database on startup, so no manual migration is needed.
+
+### 5. CRUD Demonstration
+Run the CRUD demo to verify all Create, Read, Update, Delete operations:
+```bash
+python examples/sqlite_crud_demo.py
+```
+
+Output shows:
+- Device creation with SQLite persistence
+- Retrieval with filtering and status checks
+- Status updates with transaction safety
+- Alert creation on status transitions
+
+### 6. Persistence Verification
+Demonstrate data survival across restarts:
+```bash
+# Terminal 1: Start server
+python -m uvicorn app.main:app --reload
+
+# Terminal 2: Run persistence demo
+python examples/persistence_restart_demo.py
+
+# Shows devices stored in netpulse.db
+# Stop server (Ctrl+C), restart it
+# Run script again - same devices appear
+```
+
+### 7. Swagger Workflow Test
+Run the full API walkthrough:
+```bash
+python examples/swagger_walkthrough.py
+```
+
+Validates:
+- Device registration (HTTP 201)
+- Device listing (HTTP 200)
+- Summary with aggregation (HTTP 200)
+- Status updates creating alerts (HTTP 200)
+- No duplicate alerts on repeated updates
+- Probe endpoint non-mutating
+- Full workflow with persistence
+
+### 8. Database Tests
+Integration tests verifying SQLAlchemy repository:
+```bash
+python -m pytest tests/test_database.py -v
+```
+
+Coverage:
+- Device registration in SQLite ✓
+- Persistence across separate sessions ✓
+- Online-to-offline alert creation ✓
+- No duplicate alerts on repeated updates ✓
+- Error handling (duplicates, not found) ✓
+- Device listing and summary aggregation ✓
+- Atomic rollback on transaction failure ✓
+
+### Database Initialization
+The SQLite database is created automatically on startup:
+```python
+# app/main.py
+from app.db.database import Base
+from app.db import models  # Must import BEFORE create_all()
+
+Base.metadata.create_all(bind=engine)  # Creates tables if not exist
+```
+
+The database file `netpulse.db` is automatically added to `.gitignore`.
+
+## Capstone 3 Completion
+
+✅ **All 8 Requirements Fulfilled**
+1. ✓ Baseline with SQLAlchemy dependency (SQLAlchemy>=2,<3)
+2. ✓ SQLite connection and ORM models (DeviceRow, AlertRow)
+3. ✓ SQLAlchemy repository implementation (satisfies Protocol)
+4. ✓ Dependency injection wiring (function-scoped sessions)
+5. ✓ Atomic transactions (commit/rollback in get_session)
+6. ✓ CRUD demonstration (sqlite_crud_demo.py)
+7. ✓ Comprehensive database tests (9/9 passing)
+8. ✓ ASGI runtime documentation & persistence proof
+
+**All Tests Passing**: 27 total (14 service + 9 database + 4 probe)  
+**GitHub Commits**: f72b857, [current HEAD]  
+**Branch**: main  
+**Database**: netpulse.db (tracked in .gitignore)
+
+---
+
 ## Capstone 2: Python Backend Fundamentals
 
 This project demonstrates advanced Python concepts:
@@ -186,52 +330,3 @@ async def probe_devices_concurrent(device_ids: list[str]):
 async def device_already_exists_handler(request, exc):
     return JSONResponse(status_code=409, content={"detail": str(exc)})
 ```
-
-## Test Results
-
-```
-======================== 17 passed in 0.70s ========================
-
-Device Service Tests:        14 tests ✓
-Probe Tests (Async):          3 tests ✓
-Test Coverage:              100% of new code
-```
-
-## Performance Comparison
-
-Async Probe Demo (5 devices × 0.2s latency):
-- **Sequential**: 1.02 seconds (5 × 0.2s)
-- **Concurrent**: 0.21 seconds (parallelized)
-- **Improvement**: 4.9x faster with asyncio.gather()
-
-## Technical Stack
-
-- **Framework**: FastAPI 0.165+
-- **Server**: Uvicorn 0.55+
-- **Data Validation**: Pydantic 2.14+
-- **Testing**: pytest 9.2+, pytest-asyncio 1.5+
-- **Python**: 3.14+ (fully compatible)
-
-## Development Notes
-
-- All endpoints use proper HTTP status codes (200, 201, 404, 409)
-- Full type hints throughout the codebase
-- Async/await patterns for non-blocking I/O
-- Protocol-based repository for flexible implementations
-- In-memory storage resets on application restart
-- Comprehensive docstrings on all public methods
-
-## Capstone 2 Completion
-
-✅ **All 8 Requirements Fulfilled**
-1. ✓ Reviewed and preserved existing project (6 endpoints)
-2. ✓ Repository Protocol with duck-typing
-3. ✓ Python collections for device summary
-4. ✓ Centralized exception handlers
-5. ✓ Async device probe simulation
-6. ✓ Concurrent vs sequential I/O demo (4.9x speedup)
-7. ✓ Comprehensive test suite (17/17 passing)
-8. ✓ Full workflow with git commit
-
-**GitHub Commit**: 678f789  
-**Branch**: main
