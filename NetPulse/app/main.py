@@ -2,7 +2,12 @@
 from fastapi.responses import JSONResponse
 from app.routes.devices import router
 from app.services.device_service import DeviceAlreadyExistsError, DeviceNotFoundError
+from app.db.database import engine, Base
+from app.db import models  # Import models to register them
 
+
+# Create all tables at startup
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="NetPulse", description="Network Monitoring API")
 
