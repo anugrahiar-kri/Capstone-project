@@ -1,6 +1,9 @@
 ﻿from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from app.routes.devices import router
+from app.routes.devices import router as devices_router
+from app.routes.analytics import router as analytics_router
+from app.routes.auth import router as auth_router
 from app.services.device_service import DeviceAlreadyExistsError, DeviceNotFoundError
 from app.db.database import engine, Base
 from app.db import models  # Import models to register them
@@ -19,10 +22,22 @@ logger.info("database_initialized", message="SQLite database tables created")
 
 app = FastAPI(title="NetPulse", description="Network Monitoring API")
 
+# Add CORS middleware for dashboard
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # Add request ID middleware
 app.add_middleware(RequestIDMiddleware)
 
-app.include_router(router)
+# Include all routers
+app.include_router(devices_router)
+app.include_router(analytics_router)
+app.include_router(auth_router)
 
 
 @app.on_event("startup")

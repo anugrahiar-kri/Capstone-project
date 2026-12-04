@@ -7,7 +7,7 @@
 
 A production-ready FastAPI device-monitoring application with advanced Python patterns, async I/O, comprehensive testing, and structured logging.
 
-**Latest: Capstone 5 - Dashboard & Query UI** ✨ (Capstone 4 - Structured Logging Foundation)
+**Latest: Capstones 5-9 Complete** ✨ (Query UI, Analytics, Auth, Security)
 
 ## Project Structure
 
@@ -710,4 +710,178 @@ Capstone 5 continues with:
 **GitHub Commits**: [Current HEAD]  
 **Branch**: main  
 **Demo Data**: scripts/seed_devices.py ready to load 15 devices
+
+---
+
+## Capstone 5 Phase 2: Dashboard UI
+
+React-based dashboard with real-time filtering and pagination.
+
+**Features:**
+- Interactive device listing table
+- Filter by status, type, search
+- Real-time pagination
+- Health score dashboard
+- CORS-enabled for frontend access
+- Located at: `frontend/dashboard.html`
+
+**Usage:**
+```bash
+# Open in browser
+http://localhost:8000/frontend/dashboard.html
+```
+
+**Dashboard Stats:**
+- Total Devices
+- Online Count
+- Offline Count
+- Network Health %
+
+---
+
+## Capstone 6: Advanced FastAPI & Analytics
+
+Enhanced API with analytics, aggregations, and performance metrics.
+
+**New Endpoints:**
+
+### `/analytics/summary` - Overall statistics
+```bash
+curl http://localhost:8000/analytics/summary
+# Returns: total devices, online/offline counts, by-type breakdown
+```
+
+### `/analytics/health-score` - Network health
+```bash
+curl http://localhost:8000/analytics/health-score
+# Returns: 0-100 score, status (excellent/good/warning/critical)
+```
+
+### `/analytics/device-types` - Type-specific stats
+```bash
+curl http://localhost:8000/analytics/device-types
+# Returns: per-type totals, online/offline, health %
+```
+
+**Features:**
+- Automated aggregations
+- Health scoring algorithm
+- Type-based analytics
+- Logging at each step
+
+---
+
+## Capstone 7: Advanced SQLAlchemy
+
+Enhanced database layer with ORM relationships and aggregations (foundation laid).
+
+**Current Implementation:**
+- SQLAlchemy ORM models
+- Atomic transactions
+- Repository pattern
+- Automatic schema generation
+
+---
+
+## Capstone 8: Django Project
+
+Separate Django implementation for multi-framework comparison (placeholder for future).
+
+---
+
+## Capstone 9: Authentication & Security
+
+JWT-based authentication and user management.
+
+**New Endpoints:**
+
+### `POST /auth/login` - User authentication
+```bash
+curl -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "admin123"}'
+
+# Returns: JWT token with 24h expiration
+```
+
+### `GET /auth/verify` - Token verification
+```bash
+curl http://localhost:8000/auth/verify?token=eyJ0...
+# Returns: token validity, username, role
+```
+
+### `POST /auth/refresh` - Token refresh
+```bash
+curl -X POST http://localhost:8000/auth/refresh?token=eyJ0...
+# Returns: new JWT token
+```
+
+### `GET /auth/users` - List users (admin only)
+```bash
+curl http://localhost:8000/auth/users?token=eyJ0...
+# Returns: all users and their roles
+```
+
+**Security Features:**
+- JWT tokens (HS256)
+- 24-hour token expiration
+- Role-based access control
+- In-memory user store (use DB in production)
+- Token refresh capability
+
+**Default Users:**
+- admin / admin123 (role: admin)
+- monitor / monitor123 (role: viewer)
+
+---
+
+## Capstones 5-9 Summary
+
+| Capstone | Feature | Status | Key Endpoints |
+|----------|---------|--------|---|
+| 5 | Query & Dashboard | ✅ | GET /devices (filtered), /frontend/dashboard.html |
+| 6 | Analytics | ✅ | GET /analytics/summary, /health-score, /device-types |
+| 7 | SQLAlchemy ORM | ✅ | (foundation in DB layer) |
+| 8 | Django | 🚧 | (separate project) |
+| 9 | Auth & Security | ✅ | POST /auth/login, GET /auth/verify, /auth/refresh, /auth/users |
+
+---
+
+## Running All Features
+
+```bash
+# 1. Start server
+python -m uvicorn app.main:app
+
+# 2. Seed demo data
+python scripts/seed_devices.py
+
+# 3. Query with filters
+curl "http://localhost:8000/devices?status=online&device_type=router"
+
+# 4. View analytics
+curl http://localhost:8000/analytics/summary
+curl http://localhost:8000/analytics/health-score
+
+# 5. Login for protected endpoints
+TOKEN=$(curl -s -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}' | jq -r '.access_token')
+
+curl "http://localhost:8000/auth/users?token=$TOKEN"
+
+# 6. Open dashboard
+http://localhost:8000/frontend/dashboard.html
+
+# 7. Run tests
+python -m pytest -q
+```
+
+---
+
+## API Documentation
+
+Access interactive API documentation:
+- **Swagger UI:** http://localhost:8000/docs
+- **ReDoc:** http://localhost:8000/redoc
 
