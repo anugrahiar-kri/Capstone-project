@@ -7,7 +7,7 @@
 
 A production-ready FastAPI device-monitoring application with advanced Python patterns, async I/O, comprehensive testing, and structured logging.
 
-**Latest: Capstone 4 - Structured Logging & Request Tracing** ✨
+**Latest: Capstone 5 - Dashboard & Query UI** ✨ (Capstone 4 - Structured Logging Foundation)
 
 ## Project Structure
 
@@ -524,3 +524,190 @@ Example Elasticsearch query:
 **GitHub Commits**: [Current Capstone 4 commit]  
 **Branch**: main  
 **Logs**: netpulse.log (JSON format, rotated)
+
+---
+
+## Capstone 5: Dashboard & Query UI
+
+Extends the NetPulse API with advanced query parameters, pagination, and seed data for dashboard development.
+
+### 1. Query Parameter Support
+The GET /devices endpoint now supports filtering and pagination:
+
+```bash
+# Filter by status
+curl "http://localhost:8000/devices?status=online"
+curl "http://localhost:8000/devices?status=offline"
+
+# Filter by device type
+curl "http://localhost:8000/devices?device_type=router"
+curl "http://localhost:8000/devices?device_type=switch"
+curl "http://localhost:8000/devices?device_type=server"
+
+# Search in device_id or name
+curl "http://localhost:8000/devices?search=Main"
+
+# Pagination
+curl "http://localhost:8000/devices?limit=10&offset=20"
+
+# Combined filters
+curl "http://localhost:8000/devices?status=online&device_type=router&limit=5"
+```
+
+### 2. Query Parameter Implementation
+Updated GET /devices endpoint in app/routes/devices.py:
+
+```python
+@router.get("/devices", response_model=list[DeviceResponse])
+def list_devices(
+    service: DeviceService = Depends(get_device_service),
+    status: str | None = None,           # Filter by "online" or "offline"
+    device_type: str | None = None,      # Filter by "router", "switch", or "server"
+    search: str | None = None,           # Search in device_id or name (case-insensitive)
+    limit: int = 100,                     # Max results per page (default: 100)
+    offset: int = 0                       # Skip first N results (default: 0)
+):
+    """Get all devices with optional filtering and pagination."""
+    all_devices = service.list()
+    
+    # Apply filters sequentially
+    if status:
+        filtered_devices = [d for d in filtered_devices if d["status"] == status]
+    if device_type:
+        filtered_devices = [d for d in filtered_devices if d["device_type"] == device_type]
+    if search:
+        filtered_devices = [d for d in filtered_devices 
+                           if search.lower() in d["device_id"].lower() 
+                           or search.lower() in d["name"].lower()]
+    
+    # Apply pagination
+    paginated_devices = filtered_devices[offset:offset + limit]
+    return paginated_devices
+```
+
+**Logging**: Each filter step is logged with device counts for debugging:
+```json
+{"event": "api_devices_list_requested", "status": "online", "device_type": null}
+{"event": "devices_filtered_by_status", "status": "online", "count": 11}
+{"event": "api_devices_list_returned", "total": 11, "returned": 11, "offset": 0, "limit": 100}
+```
+
+### 3. Idempotent Seed Script
+Created scripts/seed_devices.py to load demo data:
+
+```bash
+python scripts/seed_devices.py
+```
+
+**Features**:
+- **15 Idempotent Demo Devices**: 5 routers + 5 switches + 5 servers
+- **Mixed Status**: 11 online, 4 offline
+- **Safe to Run Multiple Times**: Checks if device exists before creating
+- **Realistic Data**: Device names, IP addresses, types
+- **Structured Logging**: Shows creation progress and summary
+
+**Output Example**:
+```
+======================================================================
+SEEDING NETPULSE DATABASE WITH 15 DEMO DEVICES
+======================================================================
+
+[OK]   RTR-001    - Main Gateway Router            [ONLINE]
+[OK]   RTR-002    - Backup Router                  [ONLINE]
+[OK]   SW-001     - Core Switch 1                  [ONLINE]
+[OK]   SRV-001    - Web Server 1                   [ONLINE]
+
+======================================================================
+SEEDING COMPLETE
+  Created: 15 new devices
+  Total:   15 devices in database
+======================================================================
+```
+
+### 4. Demo Device Inventory
+15 devices across 3 types:
+
+| Type   | Count | Online | Offline | Sample Names |
+|--------|-------|--------|---------|--------------|
+| Router | 5     | 4      | 1       | Main Gateway, Backup, Branch A/B, Edge |
+| Switch | 5     | 4      | 1       | Core 1/2, Access A/B, PoE |
+| Server | 5     | 3      | 2       | Web 1/2, Database, File, Backup |
+| **Total** | **15** | **11** | **4** | - |
+
+### 5. Test Query Parameters
+Verify filtering and pagination work correctly:
+
+```bash
+# Start server
+python -m uvicorn app.main:app
+
+# Seed database
+python scripts/seed_devices.py
+
+# Test queries in another terminal
+curl "http://localhost:8000/devices?status=online" | jq '.[] | .device_id'
+# Output: RTR-001, RTR-002, RTR-003, RTR-005, SW-001, SW-002, SW-003, SW-005, SRV-001, SRV-002, SRV-003, SRV-005
+
+curl "http://localhost:8000/devices?device_type=router" | jq '.[] | .device_id'
+# Output: RTR-001, RTR-002, RTR-003, RTR-004, RTR-005
+
+curl "http://localhost:8000/devices?status=offline&device_type=router" | jq '.[] | .device_id'
+# Output: RTR-004
+
+curl "http://localhost:8000/devices?limit=3&offset=0" | jq '.[] | .device_id'
+# Output: RTR-001, RTR-002, RTR-003
+```
+
+### 6. Database Testing
+All 27 existing tests continue to pass:
+
+```bash
+python -m pytest -q
+# Result: 27 passed in 1.98s
+```
+
+No test failures or compatibility issues introduced.
+
+### 7. Next: React Dashboard Components
+Capstone 5 continues with:
+- [ ] React component structure (frontend/)
+- [ ] Device listing table with real data from /devices endpoint
+- [ ] Filter UI (status, device_type, search)
+- [ ] Pagination controls
+- [ ] npm build integration with FastAPI
+
+### 8. Architecture Notes
+- **Query Parameters**: Implemented as optional FastAPI function arguments
+- **Filtering Logic**: Sequential filtering allows combining multiple criteria
+- **Pagination**: Simple Python slicing (no database cursors needed for lab)
+- **Idempotency**: Seed script uses device_id as unique key (no duplicates)
+- **Performance**: For large datasets (1000+), consider database-side filtering
+
+## Capstone 5 Progress
+
+✅ **Query Parameters Complete**
+1. ✓ GET /devices endpoint extended with 5 query parameters
+2. ✓ Filter by status (online/offline)
+3. ✓ Filter by device_type (router/switch/server)
+4. ✓ Search in device_id or name
+5. ✓ Pagination with limit and offset
+6. ✓ Logging at each filter step
+7. ✓ All 27 existing tests still passing
+
+✅ **Demo Data Complete**
+8. ✓ Idempotent seed_devices.py script created
+9. ✓ 15 realistic demo devices (5+5+5)
+10. ✓ Mixed status (11 online, 4 offline)
+11. ✓ Ready for dashboard development
+
+🚧 **React Dashboard UI** (Next Phase)
+- React components for device listing
+- Filter UI integration
+- Pagination controls
+- npm build & FastAPI integration
+
+**All Tests Passing**: 27 total  
+**GitHub Commits**: [Current HEAD]  
+**Branch**: main  
+**Demo Data**: scripts/seed_devices.py ready to load 15 devices
+

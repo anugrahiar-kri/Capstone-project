@@ -49,12 +49,52 @@ def get_devices_summary(service: DeviceService = Depends(get_device_service)):
 
 
 @router.get("/devices", response_model=list[DeviceResponse])
-def list_devices(service: DeviceService = Depends(get_device_service)):
-    """Get all devices."""
-    logger.info("api_devices_list_requested")
-    devices = service.list()
-    logger.info("api_devices_list_returned", count=len(devices))
-    return devices
+def list_devices(
+    service: DeviceService = Depends(get_device_service),
+    status: str | None = None,
+    device_type: str | None = None,
+    search: str | None = None,
+    limit: int = 100,
+    offset: int = 0
+):
+    """Get all devices with optional filtering and pagination.
+    
+    Query Parameters:
+    - status: Filter by device status (online/offline)
+    - device_type: Filter by device type (router/switch/server)
+    - search: Search in device_id or name
+    - limit: Maximum number of results (default: 100)
+    - offset: Number of results to skip (default: 0)
+    """
+    logger.info("api_devices_list_requested", status=status, device_type=device_type, search=search)
+    
+    all_devices = service.list()
+    
+    # Apply filters
+    filtered_devices = all_devices
+    
+    if status:
+        filtered_devices = [d for d in filtered_devices if d["status"] == status]
+        logger.debug("devices_filtered_by_status", status=status, count=len(filtered_devices))
+    
+    if device_type:
+        filtered_devices = [d for d in filtered_devices if d["device_type"] == device_type]
+        logger.debug("devices_filtered_by_type", device_type=device_type, count=len(filtered_devices))
+    
+    if search:
+        search_lower = search.lower()
+        filtered_devices = [
+            d for d in filtered_devices
+            if search_lower in d["device_id"].lower() or search_lower in d["name"].lower()
+        ]
+        logger.debug("devices_filtered_by_search", search=search, count=len(filtered_devices))
+    
+    # Apply pagination
+    total_count = len(filtered_devices)
+    paginated_devices = filtered_devices[offset:offset + limit]
+    
+    logger.info("api_devices_list_returned", total=total_count, returned=len(paginated_devices), offset=offset, limit=limit)
+    return paginated_devices
 
 
 @router.get("/devices/{device_id}", response_model=DeviceResponse)
