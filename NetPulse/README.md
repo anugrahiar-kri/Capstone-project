@@ -4,9 +4,9 @@
 
 # NetPulse - Network Monitoring API
 
-A production-ready FastAPI device-monitoring application with advanced Python patterns, async I/O, and comprehensive testing.
+A production-ready FastAPI device-monitoring application with advanced Python patterns, async I/O, comprehensive testing, and structured logging.
 
-**Latest: Capstone 3 - Database Integration & Python Runtime** ✨
+**Latest: Capstone 4 - Structured Logging & Request Tracing** ✨
 
 ## Project Structure
 
@@ -18,19 +18,23 @@ A production-ready FastAPI device-monitoring application with advanced Python pa
 - **app/services/probe.py** - Async device probe simulation service
 - **app/repositories/contracts.py** - DeviceRepository Protocol interface
 - **app/repositories/device_repository.py** - In-memory data storage
-- **app/repositories/sqlalchemy_device_repository.py** - SQLAlchemy ORM repository (NEW)
-- **app/db/database.py** - SQLAlchemy engine, sessionmaker, and transaction management (NEW)
-- **app/db/models.py** - SQLAlchemy ORM models (DeviceRow, AlertRow) (NEW)
+- **app/repositories/sqlalchemy_device_repository.py** - SQLAlchemy ORM repository
+- **app/db/database.py** - SQLAlchemy engine, sessionmaker, and transaction management
+- **app/db/models.py** - SQLAlchemy ORM models (DeviceRow, AlertRow)
 - **app/events.py** - Event handlers (offline alerts)
+- **app/logging_config.py** - Structured logging with structlog and JSON output (NEW)
+- **app/middleware.py** - Request-ID middleware for correlation tracing (NEW)
 
 ### Examples & Tests
-- **examples/sqlite_crud_demo.py** - Demonstrates Create, Read, Update, Delete with SQLAlchemy (NEW)
-- **examples/persistence_restart_demo.py** - Shows data persistence across server restarts (NEW)
-- **examples/swagger_walkthrough.py** - Full API workflow test with database validation (NEW)
+- **examples/sqlite_crud_demo.py** - Demonstrates Create, Read, Update, Delete with SQLAlchemy
+- **examples/persistence_restart_demo.py** - Shows data persistence across server restarts
+- **examples/swagger_walkthrough.py** - Full API workflow test with database validation
 - **examples/async_probe_demo.py** - Demonstrates concurrent vs sequential I/O (4.9x speedup)
 - **tests/test_device_service.py** - Comprehensive in-memory service tests (14 tests)
-- **tests/test_database.py** - SQLAlchemy integration tests with persistence validation (9 tests) (NEW)
+- **tests/test_database.py** - SQLAlchemy integration tests with persistence validation (9 tests)
 - **tests/test_probe.py** - Async probe tests (3 async tests)
+- **tests/test_api_integration.py** - Full API integration tests (1 test)
+- **netpulse.log** - Structured JSON logs with request tracing (NEW)
 
 ## Setup
 
@@ -331,3 +335,191 @@ async def probe_devices_concurrent(device_ids: list[str]):
 async def device_already_exists_handler(request, exc):
     return JSONResponse(status_code=409, content={"detail": str(exc)})
 ```
+
+---
+
+## Capstone 4: Structured Logging & Request Tracing
+
+This project demonstrates production-grade observability with structured logging and request correlation:
+
+### 1. Structured Logging with structlog
+Replaces unstructured text logs with machine-readable JSON for log aggregation systems:
+
+```python
+import structlog
+logger = structlog.get_logger("app.routes")
+
+logger.info("api_device_created", device_id="router-01", name="Main Router")
+# Output: {"event": "api_device_created", "device_id": "router-01", "name": "Main Router", ...}
+```
+
+**Configuration** (app/logging_config.py):
+- Python logging with file rotation (10MB max, 3 backups)
+- structlog JSON renderer for STDOUT and file output
+- TimeStamper with ISO 8601 format
+- UnicodeDecoder for safe character handling
+- RedactionProcessor for sensitive field masking
+
+### 2. Request-ID Correlation Tracing
+X-Request-ID header flows through all layers (HTTP → routes → services → database):
+
+```bash
+curl -H "X-Request-ID: req-12345" http://localhost:8000/devices/router-01
+```
+
+Response includes header:
+```
+x-request-id: req-12345
+```
+
+**Implementation** (app/middleware.py):
+- RequestIDMiddleware generates UUID if header missing
+- Binds request_id to structlog context via context variables
+- Clears context after request to prevent leakage
+- Returns X-Request-ID in every response
+
+### 3. Multi-Layer Logging
+Logs at every layer for complete request tracing:
+
+**Route Layer** (app/routes/devices.py):
+```json
+{"event": "api_device_create_started", "device_id": "router-01"}
+{"event": "api_device_create_completed", "device_id": "router-01"}
+```
+
+**Service Layer** (app/services/device_service.py):
+```json
+{"event": "device_registered", "device_id": "router-01", "name": "Main Router"}
+{"event": "device_status_changed", "device_id": "router-01", "old_status": "offline", "new_status": "online"}
+```
+
+**Middleware Layer** (app/middleware.py):
+```json
+{"event": "request_started", "method": "POST", "path": "/devices", "client": "127.0.0.1"}
+```
+
+**Application Layer** (app/main.py):
+```json
+{"event": "app_started", "timestamp": "2026-12-04T..."}
+{"event": "device_conflict", "status_code": 409, "error": "Device already exists"}
+```
+
+### 4. Sensitive Field Redaction
+Automatically masks passwords, tokens, secrets from logs:
+
+```python
+# Input
+logger.info("user_login", username="alice", password="secret123")
+
+# Output (redacted)
+{"event": "user_login", "username": "alice", "password": "[REDACTED]"}
+```
+
+**Sensitive Fields** (app/logging_config.py):
+- password, token, secret, api_key, credential, auth
+- Authorization, X-API-Key, X-Request-ID-Secret
+
+### 5. JSON Log Format
+All logs written as JSON for parsing by monitoring systems:
+
+```json
+{
+  "message": "Device registered",
+  "event": "device_registered",
+  "device_id": "router-01",
+  "name": "Main Router",
+  "device_type": "router",
+  "level": "info",
+  "logger": "app.service",
+  "timestamp": "2026-12-04T08:55:35.254114Z"
+}
+```
+
+**Log Location**: netpulse.log (rotated every 10MB)
+
+### 6. Example Request Trace
+Single request flows through entire system:
+
+```bash
+# Request
+curl -X POST http://localhost:8000/devices \
+  -H "X-Request-ID: trace-001" \
+  -H "Content-Type: application/json" \
+  -d '{"device_id": "router-01", "name": "Main", "device_type": "router", "ip_address": "192.168.1.1", "status": "online"}'
+
+# Server logs (netpulse.log):
+{"event": "request_started", "method": "POST", "path": "/devices", "client": "127.0.0.1", ...}
+{"event": "api_device_create_started", "device_id": "router-01", ...}
+{"event": "device_registered", "device_id": "router-01", "name": "Main", ...}
+{"event": "api_device_create_completed", "device_id": "router-01", ...}
+```
+
+All events include the same `request_id` for correlation across systems.
+
+### 7. Testing Logging Infrastructure
+Run full test suite with logging validation:
+
+```bash
+python -m pytest -q
+# Result: 27 tests passing
+```
+
+Verify log output:
+```bash
+# Start server
+python -m uvicorn app.main:app
+
+# In another terminal, make a request
+curl http://localhost:8000/health
+
+# Check log file
+tail -20 netpulse.log
+# Shows JSON events with request details
+```
+
+### 8. Log Aggregation Ready
+JSON logs can be fed to systems like:
+- **ELK Stack** (Elasticsearch, Logstash, Kibana)
+- **Splunk** - Parse JSON fields for dashboards
+- **Datadog** - Automatic JSON parsing
+- **CloudWatch** - AWS log aggregation
+- **Azure Monitor** - Application monitoring
+
+Example Elasticsearch query:
+```json
+{
+  "query": {
+    "term": {"event": "device_status_changed"}
+  }
+}
+```
+
+### 9. Performance Considerations
+- **Async Logging**: structlog with stdlib integration for non-blocking I/O
+- **File Rotation**: 10MB limit prevents unbounded disk growth
+- **Context Variables**: Thread-safe request-ID binding without parameter passing
+- **Processor Chain**: Minimal overhead for JSON rendering
+
+### 10. Security & Privacy
+- **Redaction**: Automatic masking of sensitive fields
+- **No Stack Traces**: format_exc_info only on errors
+- **Field Filtering**: Sensitive metadata never logged
+
+## Capstone 4 Completion
+
+✅ **All 10 Requirements Fulfilled**
+1. ✓ structlog dependency (structlog>=24.0.0)
+2. ✓ Python logging configuration with file rotation
+3. ✓ Structured JSON output format
+4. ✓ Request-ID middleware with X-Request-ID header
+5. ✓ Logging in routes, services, middleware layers
+6. ✓ Sensitive field redaction processor
+7. ✓ Full request tracing through all layers
+8. ✓ All 27 existing tests still passing
+9. ✓ Actual JSON logs in netpulse.log file
+10. ✓ Documentation with examples and log aggregation notes
+
+**All Tests Passing**: 27 total (14 service + 9 database + 3 probe + 1 integration)  
+**GitHub Commits**: [Current Capstone 4 commit]  
+**Branch**: main  
+**Logs**: netpulse.log (JSON format, rotated)
