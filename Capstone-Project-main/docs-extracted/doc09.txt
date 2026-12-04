@@ -1,0 +1,71 @@
+Capstone Hands-on 9: NetPulse - Authentication & Secure Coding
+Incremental capstone  |  FastAPI + SQLAlchemy + SQLite + React  |  Learner practice
+Lab overview
+Business scenario: Network operations staff need secure access to device inventory and alerts. Administrators can register and update devices; viewers can monitor the network without changing records.
+Duration
+Prerequisites
+Outcome
+120-150 minutes
+Hands-on 1-7; VS Code + GitHub Copilot
+JWT login, role-based access and preserved data
+Learning objectives
+Assess existing security controls and identify missing authentication.
+Hash passwords with Argon2 and issue expiring JWT access tokens.
+Enforce Admin and Viewer permissions in FastAPI and React.
+Verify validation, safe queries, secrets, error handling and security headers.
+Create repeatable demo accounts and validate tests and frontend build.
+Before you begin
+Open the SAME FastAPI + React NetPulse workspace from Hands-on 7. Hands-on 8 used a separate Django workspace; do not modify it. Back up the local database before schema changes. Use Copilot Agent Mode. Review each change before proceeding.
+.\.venv\Scripts\Activate.ps1python -m pytest -qpython -m uvicorn app.main:app --reload --port 8001
+Swagger: http://127.0.0.1:8001/docs | React: http://127.0.0.1:5173
+Step 1 | Security assessment and user model - Copilot Prompt 1
+Review SECURITY_ASSESSMENT.md. Missing authentication is the confirmed gap; do not introduce vulnerabilities. Reference: 54 to 59 passing tests; users table initially empty.
+Copy the complete prompt below into Copilot Agent Mode.
+Continue the existing NetPulse FastAPI + React workspace from Hands-on 7, not the separate Django workspace. Inspect app/main.py, app/routes/, app/db/, app/models.py, services, repositories, config, logging, frontend/src/ and tests. Run existing backend tests and frontend build; record actual baseline (reference: 54 tests). Create SECURITY_ASSESSMENT.md classifying authentication, authorization, validation, SQL queries, XSS, error handling, secrets, logging and CORS as confirmed issue, already protected or requires review. Do not invent vulnerabilities. Add UserRow to app/db/models.py with unique indexed username, hashed_password, constrained admin/viewer role, is_active and UTC created_at. Add LoginRequest, UserResponse and TokenResponse in app/schemas.py; never expose password hashes. Use existing Base.metadata.create_all() to add users table without replacing SQLite. Preserve devices and alerts. Add isolated tests for uniqueness and safe schemas. Run tests and frontend build. Update README. Report files, findings, actual counts and results. Do not implement login, seed users or modify React yet. Stop.
+Step 2 | JWT authentication and secure backend - Copilot Prompt 2
+Explain password hashing versus token signing. Demonstrate public health/login, protected reads and admin-only writes. Reference: 68 passing tests.
+Copy the complete prompt below into Copilot Agent Mode.
+Continue Prompt 1. Install PyJWT, pwdlib[argon2] and python-dotenv in existing virtual environment; update requirements.txt. Extend app/config.py with JWT_SECRET_KEY, HS256, 30-minute expiration and configured CORS origins. Generate a strong random local signing secret if absent; no hardcoded fallback. Ignore .env and use placeholders in .env.example. Reuse UserRow and schemas. Implement app/security.py with Argon2 hash/verify and JWT creation/validation (required sub, iat, exp; fixed expected algorithm, signature and expiration). Handle malformed hashes safely; use dummy hash verification for unknown users. Implement app/auth.py with get_current_user and require_admin; look up active user and current role in database. Add POST /auth/login and GET /auth/me in app/routes/auth.py. Generic 401 with WWW-Authenticate: Bearer for invalid credentials or tokens; 403 for insufficient permissions. Protect existing data routes; admin-only POST /devices and PATCH /devices/{device_id}/status. Keep health, login and local docs public. Review probe for side effects. Retain parameterized queries, React escaping, safe errors and logging; improve confirmed validation gaps and never expose passwords in errors. Add nosniff, DENY and strict-origin-when-cross-origin headers. Restrict CORS to actual frontend origins and required headers/methods. Test valid/invalid login, missing/expired/tampered token, inactive/deleted users, safe profile, admin writes, viewer read/write restrictions, validation, CORS, headers and redaction using isolated database. Preserve existing assertions and records. Update README and assessment; report actual tests and route matrix. Do not modify React or seed persistent users yet. Stop.
+Operation
+Admin
+Viewer
+Read devices, alerts, analytics
+Allowed
+Allowed
+Register / update device
+Allowed
+403 Forbidden
+No valid token
+401
+401
+Step 3 | React login and protected dashboard - Copilot Prompt 3
+Explain in-memory token storage and why a browser refresh requires login. Show the login screen; successful login requires seeded accounts. Reference: build succeeds, 68 tests.
+Copy the complete prompt below into Copilot Agent Mode.
+Continue existing frontend. Inspect App.tsx, API modules, components, styling and Vite proxy. Create responsive NetPulse LoginPage with navy/blue/cyan branding, username/password, show/hide, loading, accessible labels and generic errors. Create AuthContext/AuthProvider, auth types and centralized API client. POST login then GET profile using actual route/proxy prefix. Keep JWT and profile in memory only; never persist tokens or passwords. Attach Bearer token only to configured backend. Mount dashboard and initiate protected requests only after authentication. Preserve existing inventory, alerts, analytics, search and filters. Show username, role and logout. Admin can register devices and change status; Viewer cannot access write controls. Backend remains security boundary. Verify probe is read-only. On logout clear token, profile and dashboard data; cancel or ignore stale requests. On 401 return to login; on 403 show permission error without logging out; handle 422 and network errors safely. Avoid unsafe HTML rendering and frontend secrets. Confirm CORS for localhost and 127.0.0.1 on port 5173. Run npm run build and backend tests. Verify unauthenticated flow; successful login remains pending until users exist. Preserve database counts. Update README and assessment. Report actual results and pending browser checks. Stop.
+Step 4 | Demo users and final verification - Copilot Prompt 4
+Set DEMO_ADMIN_PASSWORD and DEMO_VIEWER_PASSWORD locally in ignored .env; never publish them. Seed twice and verify no duplicates. Reference: 69 tests, 17 devices, 4 alerts, 2 users.
+Copy the complete prompt below into Copilot Agent Mode.
+Continue secured NetPulse. Create scripts/seed_users.py using existing UserRow, session and Argon2 helper. Read DEMO_ADMIN_PASSWORD and DEMO_VIEWER_PASSWORD from ignored local .env; use placeholders in .env.example. Ask learner to set passwords locally, not in chat. Create active admin and viewer accounts with corresponding roles. Require reasonable password length; never log secrets or hashes. Seed twice: first inserts missing users, second skips existing users without overwriting. Verify both logins and safe profiles; verify 401 for missing/invalid token and 403 for viewer writes. Test admin registration and status updates in isolated database. Review expired/tampered tokens, inactive/deleted users, input validation, SQL parameterization, React escaping, headers, CORS, log redaction and Git secret exclusion. Add focused tests for missing scenarios, including seed idempotency. Run complete pytest suite and npm run build. Preserve original devices and alerts; verify two users. Start or reuse backend port 8001 and frontend 5173. Manually verify admin and viewer login, role controls, logout, refresh and responsive layout if browser automation is unavailable. Capture actual screenshots without passwords, hashes, tokens or secrets. Update README and SECURITY_ASSESSMENT.md with verified controls and pending checks. Report actual results and limitations: local HTTP, no MFA, refresh, revocation, password reset or production rate limiting. Do not install Ruff/Bandit/SonarQube or commit automatically. Stop.
+python -m scripts.seed_userspython -m pytest -qcd frontendnpm run buildnpm run dev
+Step 5 | Verify login and permissions
+Open the React URL. Sign in as admin using the locally configured password. Verify dashboard, role, Add Device and status controls. Logout; sign in as viewer and confirm read-only access. Refresh and confirm login is required again. Use isolated test data for writes.
+Verify HTTP 401 for missing or invalid credentials and HTTP 403 for a valid viewer attempting a write. A hidden button is not an authorization control; FastAPI must reject the request.
+Step 6 | Final validation
+python -m pytest -qgit diff --checkcd frontendnpm run buildcd ..
+Check
+Reference outcome
+Backend tests
+69 passed; existing Starlette/httpx warning
+Frontend build
+Successful
+Database
+17 devices, 4 alerts, 2 active users
+Live API
+Both logins 200; viewer write 403; admin write 201
+Browser
+Manual verification required
+Counts are reference checkpoints, not fixed requirements. Preserve learner records. Local HTTP, no refresh tokens, revocation, MFA, password reset or production rate limiting; HTTPS and deployment secret management remain necessary.
+Evidence to submit
+Login screen, Admin dashboard and Viewer read-only dashboard.
+401 and 403 responses; seed idempotency and user roles without hashes.
+Passing pytest and successful frontend build. Never capture passwords, tokens or secrets.

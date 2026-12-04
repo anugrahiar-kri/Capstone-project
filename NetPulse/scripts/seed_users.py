@@ -15,18 +15,20 @@ DATABASE_URL = "sqlite:///./netpulse.db"
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Create tables
-Base.metadata.create_all(bind=engine)
-
-# Demo users
-DEMO_USERS = [
-    {"username": "admin", "password": os.getenv("DEMO_ADMIN_PASSWORD", "admin123"), "role": "admin"},
-    {"username": "viewer", "password": os.getenv("DEMO_VIEWER_PASSWORD", "viewer123"), "role": "viewer"}
-]
-
-
 def seed_users():
     """Seed demo users (idempotent - safe to run multiple times)."""
+    passwords = {
+        "admin": os.getenv("DEMO_ADMIN_PASSWORD"),
+        "viewer": os.getenv("DEMO_VIEWER_PASSWORD"),
+    }
+    if not all(password and password.strip() for password in passwords.values()):
+        raise RuntimeError("Set DEMO_ADMIN_PASSWORD and DEMO_VIEWER_PASSWORD in the environment or local .env.")
+
+    demo_users = [
+        {"username": "admin", "password": passwords["admin"], "role": "admin"},
+        {"username": "viewer", "password": passwords["viewer"], "role": "viewer"},
+    ]
+    Base.metadata.create_all(bind=engine)
     session = SessionLocal()
     
     print("\n" + "="*70)
@@ -36,7 +38,7 @@ def seed_users():
     created_count = 0
     existing_count = 0
     
-    for user_data in DEMO_USERS:
+    for user_data in demo_users:
         existing_user = session.query(UserRow).filter(
             UserRow.username == user_data["username"]
         ).first()

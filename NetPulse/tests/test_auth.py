@@ -172,3 +172,36 @@ def test_inactive_user(auth_db):
     
     retrieved = session.query(UserRow).filter(UserRow.username == "inactive_user").first()
     assert retrieved.is_active == "0"
+
+
+def test_seed_users_requires_both_passwords(monkeypatch, auth_db):
+    from scripts import seed_users
+
+    session, engine = auth_db
+    monkeypatch.setattr(seed_users, "engine", engine)
+    monkeypatch.setattr(seed_users, "SessionLocal", sessionmaker(bind=engine))
+    monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "test-admin-value")
+    monkeypatch.delenv("DEMO_VIEWER_PASSWORD", raising=False)
+
+    with pytest.raises(RuntimeError, match="DEMO_ADMIN_PASSWORD and DEMO_VIEWER_PASSWORD"):
+        seed_users.seed_users()
+    assert session.query(UserRow).count() == 0
+
+
+def test_seed_users_uses_configured_passwords_and_is_idempotent(monkeypatch, auth_db):
+    from scripts import seed_users
+
+    session, engine = auth_db
+    monkeypatch.setattr(seed_users, "engine", engine)
+    monkeypatch.setattr(seed_users, "SessionLocal", sessionmaker(bind=engine))
+    monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "test-admin-value")
+    monkeypatch.setenv("DEMO_VIEWER_PASSWORD", "test-viewer-value")
+
+    seed_users.seed_users()
+    monkeypatch.setenv("DEMO_ADMIN_PASSWORD", "different-value")
+    seed_users.seed_users()
+
+    users = {user.username: user for user in session.query(UserRow).all()}
+    assert set(users) == {"admin", "viewer"}
+    assert verify_password(users["admin"].hashed_password, "test-admin-value")
+    assert verify_password(users["viewer"].hashed_password, "test-viewer-value")

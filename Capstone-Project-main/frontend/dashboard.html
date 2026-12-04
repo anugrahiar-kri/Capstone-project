@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetPulse - Network Monitoring Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Segoe UI, Roboto; background: #f5f5f5; color: #333; }
+        .container { display: flex; height: 100vh; }
+        .sidebar { width: 150px; background: #2c3e50; color: white; padding: 20px 15px; overflow-y: auto; display: flex; flex-direction: column; }
+        .logo { font-size: 18px; font-weight: bold; margin-bottom: 30px; }
+        .nav-menu { list-style: none; flex: 1; }
+        .nav-menu li { margin-bottom: 12px; }
+        .nav-menu a { color: white; text-decoration: none; padding: 10px; display: block; border-radius: 5px; cursor: pointer; transition: background 0.3s; }
+        .nav-menu a:hover, .nav-menu a.active { background: rgba(255,255,255,0.2); }
+        .sidebar-footer { margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2); }
+        .api-logo { margin-top: 10px; font-size: 10px; text-align: center; }
+        .main-content { flex: 1; overflow-y: auto; padding: 30px; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header h1 { font-size: 28px; }
+        .btn { padding: 10px 16px; border: none; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-secondary { background: white; color: #333; border: 1px solid #ddd; }
+        .cards-container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .card-title { font-size: 12px; color: #999; text-transform: uppercase; margin-bottom: 10px; }
+        .card-value { font-size: 36px; font-weight: bold; }
+        .section { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .section-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; }
+        .analytics-row { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .device-type-label { width: 80px; font-weight: 600; }
+        .bar-container { flex: 1; display: flex; height: 30px; background: #f5f5f5; border-radius: 15px; overflow: hidden; border: 1px solid #e0e0e0; }
+        .bar-online { background: #4caf50; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: bold; }
+        .bar-offline { background: #f44336; height: 100%; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: bold; }
+        .device-count { width: 50px; text-align: right; font-size: 12px; color: #666; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        thead { background: #f5f5f5; }
+        th { padding: 12px; text-align: left; font-weight: 600; color: #666; border-bottom: 2px solid #e0e0e0; }
+        td { padding: 12px; border-bottom: 1px solid #e0e0e0; }
+        tr:hover { background: #fafafa; }
+        .search-filter-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+        .search-box { flex: 1; min-width: 200px; padding: 10px 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        .select-box { padding: 10px 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        .alert-box { padding: 15px; border-radius: 5px; margin-bottom: 20px; display: none; }
+        .alert-box.success { background: #c8e6c9; color: #2e7d32; }
+        .alert-box.error { background: #ffcdd2; color: #c62828; }
+        .hidden-section { display: none !important; }
+        .hidden-section.active { display: block !important; }
+        @media (max-width: 1200px) {
+            .cards-container { grid-template-columns: 1fr; }
+            .sidebar { width: 120px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="logo">NetPulse</div>
+            <ul class="nav-menu">
+                <li><a href="javascript:void(0)" onclick="showSection('overview')" class="nav-link active">Overview</a></li>
+                <li><a href="javascript:void(0)" onclick="showSection('analytics')" class="nav-link">Device Analytics</a></li>
+                <li><a href="javascript:void(0)" onclick="showSection('alerts')" class="nav-link">Alert Analytics</a></li>
+                <li><a href="javascript:void(0)" onclick="showSection('inventory')" class="nav-link">Device Inventory</a></li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="api-logo" title="API Connected">API connected</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1 id="pageTitle">Network Overview</h1>
+                <div>
+                    <button class="btn btn-secondary" onclick="refreshData()">Refresh</button>
+                    <button class="btn btn-primary" onclick="showAddDevice()" style="margin-left: 10px;">+ Add Device</button>
+                </div>
+            </div>
+
+            <div id="alertBox" class="alert-box"></div>
+
+            <!-- OVERVIEW SECTION - ALL ANALYTICS -->
+            <div id="overviewSection" class="hidden-section active">
+                <!-- Summary Cards -->
+                <div class="cards-container">
+                    <div class="card">
+                        <div class="card-title">Total Devices</div>
+                        <div class="card-value" id="totalDevices">-</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Online Devices</div>
+                        <div class="card-value" id="onlineDevices" style="color: #4caf50;">-</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Offline Devices</div>
+                        <div class="card-value" id="offlineDevices" style="color: #f44336;">-</div>
+                    </div>
+                </div>
+
+                <!-- Device Analytics -->
+                <div class="section">
+                    <div class="section-title">Device Analytics</div>
+                    <div style="color: #666; font-size: 13px; margin-bottom: 15px;">Inventory by device type and status</div>
+                    <div id="deviceAnalyticsContainer"></div>
+                </div>
+
+                <!-- Alert Analytics -->
+                <div class="section">
+                    <div class="section-title">Alert Analytics</div>
+                    <div style="color: #666; font-size: 13px; margin-bottom: 15px;">Repeated outages and recent activity</div>
+                    <div class="cards-container">
+                        <div class="card">
+                            <div class="card-title">Total Alerts</div>
+                            <div class="card-value" id="totalAlerts">-</div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Devices with Repeated Alerts</div>
+                            <div class="card-value" id="repeatedAlertCount">-</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <strong style="margin-bottom: 10px; display: block;">Repeated-alert devices</strong>
+                        <table>
+                            <thead><tr><th>Device ID</th><th>Alerts</th></tr></thead>
+                            <tbody id="repeatedAlertTable"></tbody>
+                        </table>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <strong style="margin-bottom: 10px; display: block;">Latest alerts</strong>
+                        <table>
+                            <thead><tr><th>Device ID</th><th>Message</th><th>Timestamp</th></tr></thead>
+                            <tbody id="latestAlertTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Device Inventory -->
+                <div class="section">
+                    <div class="section-title">Device Inventory</div>
+                    <div style="color: #666; font-size: 13px; margin-bottom: 15px;">All devices in the network</div>
+                    <div class="search-filter-bar">
+                        <input type="text" id="searchInput" class="search-box" placeholder="Name or IP address">
+                        <select id="statusFilter" class="select-box">
+                            <option value="">All statuses</option>
+                            <option value="online">Online</option>
+                            <option value="offline">Offline</option>
+                        </select>
+                        <select id="typeFilter" class="select-box">
+                            <option value="">All types</option>
+                            <option value="router">Router</option>
+                            <option value="switch">Switch</option>
+                            <option value="server">Server</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="clearFilters()">Clear Filters</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>DEVICE ID</th><th>DEVICE NAME</th><th>DEVICE TYPE</th><th>IP ADDRESS</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+                        <tbody id="deviceTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SEPARATE ANALYTICS SECTION -->
+            <div id="analyticsSection" class="hidden-section">
+                <div class="section">
+                    <div class="section-title">Device Analytics</div>
+                    <div style="color: #666; font-size: 13px; margin-bottom: 15px;">Inventory by device type and status</div>
+                    <div id="analyticsPageContainer"></div>
+                </div>
+            </div>
+
+            <!-- SEPARATE ALERTS SECTION -->
+            <div id="alertsSection" class="hidden-section">
+                <div class="section">
+                    <div class="section-title">Alert Analytics</div>
+                    <div style="color: #666; font-size: 13px; margin-bottom: 15px;">Repeated outages and recent activity</div>
+                    <div class="cards-container">
+                        <div class="card">
+                            <div class="card-title">Total Alerts</div>
+                            <div class="card-value" id="alertsTotalAlerts">-</div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Devices with Repeated Alerts</div>
+                            <div class="card-value" id="alertsRepeatedCount">-</div>
+                        </div>
+                    </div>
+                    <div id="alertsPageContainer"></div>
+                </div>
+            </div>
+
+            <!-- SEPARATE INVENTORY SECTION -->
+            <div id="inventorySection" class="hidden-section">
+                <div class="section">
+                    <div class="section-title">Device Inventory</div>
+                    <div style="color: #666; font-size: 13px; margin-bottom: 15px;">All devices in the network</div>
+                    <div class="search-filter-bar">
+                        <input type="text" id="searchInputInv" class="search-box" placeholder="Name or IP address">
+                        <select id="statusFilterInv" class="select-box">
+                            <option value="">All statuses</option>
+                            <option value="online">Online</option>
+                            <option value="offline">Offline</option>
+                        </select>
+                        <select id="typeFilterInv" class="select-box">
+                            <option value="">All types</option>
+                            <option value="router">Router</option>
+                            <option value="switch">Switch</option>
+                            <option value="server">Server</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="clearFiltersInv()">Clear Filters</button>
+                    </div>
+                    <table>
+                        <thead><tr><th>DEVICE ID</th><th>DEVICE NAME</th><th>DEVICE TYPE</th><th>IP ADDRESS</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+                        <tbody id="inventoryPageTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://127.0.0.1:8000";
+        let allDevices = [];
+        let analyticsData = null;
+
+        window.addEventListener("load", () => {
+            fetchAnalytics();
+            
+            const hash = window.location.hash.substring(1);
+            if (hash) {
+                const sectionMap = { 'overview': 'overview', 'analytics': 'analytics', 'alerts': 'alerts', 'inventory': 'inventory' };
+                if (sectionMap[hash]) {
+                    showSection(sectionMap[hash]);
+                }
+            }
+        });
+        
+        window.addEventListener("hashchange", () => {
+            const hash = window.location.hash.substring(1);
+            if (hash) {
+                const sectionMap = { 'overview': 'overview', 'analytics': 'analytics', 'alerts': 'alerts', 'inventory': 'inventory' };
+                if (sectionMap[hash]) {
+                    showSection(sectionMap[hash]);
+                }
+            }
+        });
+
+        function showSection(sectionName) {
+            const overviewSection = document.getElementById("overviewSection");
+            const analyticsSection = document.getElementById("analyticsSection");
+            const alertsSection = document.getElementById("alertsSection");
+            const inventorySection = document.getElementById("inventorySection");
+            
+            // Hide all sections
+            overviewSection.classList.remove("active");
+            analyticsSection.classList.remove("active");
+            alertsSection.classList.remove("active");
+            inventorySection.classList.remove("active");
+            
+            // Update nav links - remove active from all
+            const navLinks = document.querySelectorAll(".nav-link");
+            navLinks.forEach(l => l.classList.remove("active"));
+            
+            // Show selected section and highlight correct nav link
+            if (sectionName === "overview") {
+                overviewSection.classList.add("active");
+                navLinks[0].classList.add("active");
+            } else if (sectionName === "analytics") {
+                analyticsSection.classList.add("active");
+                navLinks[1].classList.add("active");
+            } else if (sectionName === "alerts") {
+                alertsSection.classList.add("active");
+                navLinks[2].classList.add("active");
+            } else if (sectionName === "inventory") {
+                inventorySection.classList.add("active");
+                navLinks[3].classList.add("active");
+            }
+
+            const titles = {
+                overview: "Network Overview",
+                analytics: "Device Analytics",
+                alerts: "Alert Analytics",
+                inventory: "Device Inventory"
+            };
+            document.getElementById("pageTitle").textContent = titles[sectionName] || "Network Overview";
+            
+            window.location.hash = sectionName;
+        }
+
+        async function fetchAnalytics() {
+            try {
+                const response = await fetch(`${API_BASE}/analytics/devices`);
+                if (!response.ok) throw new Error("Failed to fetch analytics");
+                analyticsData = await response.json();
+                renderAnalytics();
+            } catch (error) {
+                showAlert("Failed to load analytics: " + error.message, "error");
+            }
+        }
+
+        async function fetchDevices(params = {}) {
+            try {
+                const queryString = new URLSearchParams(params).toString();
+                const url = `${API_BASE}/devices${queryString ? "?" + queryString : ""}`;
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Failed to fetch devices");
+                allDevices = await response.json();
+                renderDeviceTable();
+            } catch (error) {
+                showAlert("Failed to load devices: " + error.message, "error");
+            }
+        }
+
+        function renderAnalytics() {
+            if (!analyticsData) return;
+            const data = analyticsData;
+
+            document.getElementById("totalDevices").textContent = data.total_devices;
+            document.getElementById("onlineDevices").textContent = data.online_count;
+            document.getElementById("offlineDevices").textContent = data.offline_count;
+
+            let analyticsHTML = "";
+            ["router", "switch", "server"].forEach(type => {
+                const typeData = data.devices_by_type[type];
+                const online = typeData.online;
+                const offline = typeData.offline;
+                const total = online + offline;
+                const onlinePercent = total > 0 ? (online / total * 100) : 0;
+
+                analyticsHTML += `
+                    <div class="analytics-row">
+                        <div class="device-type-label">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                        <div class="bar-container">
+                            <div class="bar-online" style="width: ${onlinePercent}%">${online} online</div>
+                            <div class="bar-offline" style="width: ${100 - onlinePercent}%">${offline} offline</div>
+                        </div>
+                        <div class="device-count">${total} devices</div>
+                    </div>
+                `;
+            });
+            document.getElementById("deviceAnalyticsContainer").innerHTML = analyticsHTML;
+
+            document.getElementById("totalAlerts").textContent = data.total_alerts;
+            document.getElementById("repeatedAlertCount").textContent = data.repeated_alert_devices.length;
+
+            let repeatedHTML = "";
+            if (data.alert_counts_per_device.length > 0) {
+                const repeated = data.alert_counts_per_device.filter(d => d.alert_count > 1);
+                if (repeated.length > 0) {
+                    repeatedHTML = repeated.map(d => `<tr><td>${d.device_id}</td><td>${d.alert_count}</td></tr>`).join("");
+                } else {
+                    repeatedHTML = "<tr><td colspan='2'>No repeated alerts</td></tr>";
+                }
+            } else {
+                repeatedHTML = "<tr><td colspan='2'>No alerts</td></tr>";
+            }
+            document.getElementById("repeatedAlertTable").innerHTML = repeatedHTML;
+
+            let alertsHTML = "";
+            if (data.latest_alerts && data.latest_alerts.length > 0) {
+                alertsHTML = data.latest_alerts.slice(0, 5).map(a => `
+                    <tr>
+                        <td>${a.device_id}</td>
+                        <td>${a.message}</td>
+                        <td>${new Date(a.timestamp).toLocaleString()}</td>
+                    </tr>
+                `).join("");
+            } else {
+                alertsHTML = "<tr><td colspan='3'>No alerts</td></tr>";
+            }
+            document.getElementById("latestAlertTable").innerHTML = alertsHTML;
+
+            fetchDevices();
+            renderSeparatePages();
+        }
+
+        function renderDeviceTable() {
+            if (allDevices.length === 0) {
+                document.getElementById("deviceTable").innerHTML = "<tr><td colspan='6' style='text-align: center;'>No devices</td></tr>";
+                return;
+            }
+
+            const html = allDevices.map(d => `
+                <tr>
+                    <td>${d.device_id}</td>
+                    <td><strong>${d.name}</strong></td>
+                    <td>${d.device_type}</td>
+                    <td>${d.ip_address}</td>
+                    <td><span style="color: ${d.status === "online" ? "#4caf50" : "#f44336"};">${d.status.toUpperCase()}</span></td>
+                    <td><a href="javascript:changeStatus('"'"'${d.device_id}'"'"')" style="color: #3498db;">Change status</a></td>
+                </tr>
+            `).join("");
+            document.getElementById("deviceTable").innerHTML = html;
+            document.getElementById("inventoryPageTable").innerHTML = html;
+        }
+
+        function renderSeparatePages() {
+            if (!analyticsData) return;
+            const data = analyticsData;
+
+            // Analytics Page
+            let analyticsHTML = "";
+            ["router", "switch", "server"].forEach(type => {
+                const typeData = data.devices_by_type[type];
+                const online = typeData.online;
+                const offline = typeData.offline;
+                const total = online + offline;
+                const onlinePercent = total > 0 ? (online / total * 100) : 0;
+
+                analyticsHTML += `
+                    <div class="analytics-row">
+                        <div class="device-type-label">${type.charAt(0).toUpperCase() + type.slice(1)}</div>
+                        <div class="bar-container">
+                            <div class="bar-online" style="width: ${onlinePercent}%">${online} online</div>
+                            <div class="bar-offline" style="width: ${100 - onlinePercent}%">${offline} offline</div>
+                        </div>
+                        <div class="device-count">${total} devices</div>
+                    </div>
+                `;
+            });
+            document.getElementById("analyticsPageContainer").innerHTML = analyticsHTML;
+
+            // Alerts Page
+            document.getElementById("alertsTotalAlerts").textContent = data.total_alerts;
+            document.getElementById("alertsRepeatedCount").textContent = data.repeated_alert_devices.length;
+
+            let repeatedHTML = "";
+            if (data.alert_counts_per_device.length > 0) {
+                const repeated = data.alert_counts_per_device.filter(d => d.alert_count > 1);
+                if (repeated.length > 0) {
+                    repeatedHTML = repeated.map(d => `<tr><td>${d.device_id}</td><td>${d.alert_count}</td></tr>`).join("");
+                } else {
+                    repeatedHTML = "<tr><td colspan='2'>No repeated alerts</td></tr>";
+                }
+            } else {
+                repeatedHTML = "<tr><td colspan='2'>No alerts</td></tr>";
+            }
+
+            let alertsHTML = "";
+            if (data.latest_alerts && data.latest_alerts.length > 0) {
+                alertsHTML = data.latest_alerts.map(a => `
+                    <tr>
+                        <td>${a.device_id}</td>
+                        <td>${a.message}</td>
+                        <td>${new Date(a.timestamp).toLocaleString()}</td>
+                    </tr>
+                `).join("");
+            } else {
+                alertsHTML = "<tr><td colspan='3'>No alerts</td></tr>";
+            }
+
+            document.getElementById("alertsPageContainer").innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <strong style="margin-bottom: 10px; display: block;">Repeated-alert devices</strong>
+                    <table>
+                        <thead><tr><th>Device ID</th><th>Alerts</th></tr></thead>
+                        <tbody>${repeatedHTML}</tbody>
+                    </table>
+                </div>
+                <div>
+                    <strong style="margin-bottom: 10px; display: block;">All alerts</strong>
+                    <table>
+                        <thead><tr><th>Device ID</th><th>Message</th><th>Timestamp</th></tr></thead>
+                        <tbody>${alertsHTML}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function applyFiltersInv() {
+            const search = document.getElementById("searchInputInv").value;
+            const status = document.getElementById("statusFilterInv").value;
+            const type = document.getElementById("typeFilterInv").value;
+
+            const params = {};
+            if (search) params.search = search;
+            if (status) params.status = status;
+            if (type) params.device_type = type;
+
+            fetchDevices(params);
+        }
+
+        function clearFiltersInv() {
+            document.getElementById("searchInputInv").value = "";
+            document.getElementById("statusFilterInv").value = "";
+            document.getElementById("typeFilterInv").value = "";
+            fetchDevices();
+        }
+
+        function showAlert(message, type = "success") {
+            const box = document.getElementById("alertBox");
+            box.textContent = message;
+            box.className = `alert-box ${type}`;
+            box.style.display = "block";
+            setTimeout(() => { box.style.display = "none"; }, 5000);
+        }
+
+        function refreshData() {
+            fetchAnalytics();
+            showAlert("Data refreshed successfully", "success");
+        }
+
+        function showAddDevice() {
+            const name = prompt("Enter device name:");
+            if (!name) return;
+            const type = prompt("Enter device type (router/switch/server):");
+            if (!["router", "switch", "server"].includes(type)) {
+                showAlert("Invalid device type", "error");
+                return;
+            }
+            const ip = prompt("Enter IP address:");
+            if (!ip) return;
+
+            addDevice(name, type, ip);
+        }
+
+        async function addDevice(name, type, ip) {
+            try {
+                const response = await fetch(`${API_BASE}/devices`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        device_id: `${type.substring(0, 3).toUpperCase()}-${Date.now()}`,
+                        name: name,
+                        device_type: type,
+                        ip_address: ip,
+                        status: "online"
+                    })
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+                showAlert("Device added successfully", "success");
+                refreshData();
+            } catch (error) {
+                showAlert("Failed to add device: " + error.message, "error");
+            }
+        }
+
+        function changeStatus(deviceId) {
+            const status = confirm("Change status to offline?") ? "offline" : "online";
+            updateStatus(deviceId, status);
+        }
+
+        async function updateStatus(deviceId, status) {
+            try {
+                const response = await fetch(`${API_BASE}/devices/${deviceId}/status`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ status: status })
+                });
+
+                if (!response.ok) throw new Error("Failed to update");
+                showAlert("Device status updated", "success");
+                refreshData();
+            } catch (error) {
+                showAlert("Failed to update status: " + error.message, "error");
+            }
+        }
+
+        function applyFilters() {
+            const search = document.getElementById("searchInput").value;
+            const status = document.getElementById("statusFilter").value;
+            const type = document.getElementById("typeFilter").value;
+
+            const params = {};
+            if (search) params.search = search;
+            if (status) params.status = status;
+            if (type) params.device_type = type;
+
+            fetchDevices(params);
+        }
+
+        function clearFilters() {
+            document.getElementById("searchInput").value = "";
+            document.getElementById("statusFilter").value = "";
+            document.getElementById("typeFilter").value = "";
+            fetchDevices();
+        }
+
+        document.getElementById("searchInput").addEventListener("keyup", applyFilters);
+        document.getElementById("statusFilter").addEventListener("change", applyFilters);
+        document.getElementById("typeFilter").addEventListener("change", applyFilters);
+        
+        document.getElementById("searchInputInv").addEventListener("keyup", applyFiltersInv);
+        document.getElementById("statusFilterInv").addEventListener("change", applyFiltersInv);
+        document.getElementById("typeFilterInv").addEventListener("change", applyFiltersInv);
+    </script>
+</body>
+</html>

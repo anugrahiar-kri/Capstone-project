@@ -1,0 +1,83 @@
+Capstone Hands-on 6: NetPulse - React Device Management
+Incremental capstone  |  FastAPI + SQLite + React  |  Learner practice
+Lab overview
+Business scenario: An IT administrator needs to register network devices and locate devices quickly from the NetPulse web dashboard. Continue the SAME NetPulse application from Hands-on 1–5; do not start a new project.
+What you will achieve: (1) verify the existing device-registration API; (2) build a React Add Device form; (3) verify backend search and filtering; (4) add React search, status and device-type filters; (5) validate and freeze the working dashboard. Pagination and status editing are NOT part of this lab.
+Before you begin
+Open the existing NetPulse project in VS Code and select GitHub Copilot Chat → Agent Mode. Preserve app/, tests/, frontend/, SQLite data and earlier functionality.
+Requirements: active Python virtual environment, FastAPI, SQLite, Node.js/npm, and the React + TypeScript + Vite dashboard from Hands-on 5.
+Use the actual POST /devices request schema. Do not assume device IDs are auto-generated or learner-supplied without checking Swagger.
+Step 1 | Verify the existing backend
+Terminal 1 — PowerShell, project root
+.\.venv\Scripts\Activate.ps1python -m pytest tests/ -qpython -m uvicorn app.main:app --reload
+Open Swagger: http://127.0.0.1:8000/docs   |   Device API: http://127.0.0.1:8000/devices
+Reference checkpoint: 48 passed, 1 non-blocking warning. Your result may differ after local changes. Keep FastAPI running for React verification.
+Step 2 | Backend Copilot prompt — device registration
+Paste this prompt into GitHub Copilot Agent Mode in the SAME project workspace. Execute and verify before moving to the next prompt.
+PROJECT: NetPulseSTEP 6 — LEVEL 1: BACKEND DEVICE REGISTRATIONContinue the existing NetPulse application from Step 5.Do not recreate the project.OBJECTIVE:Verify and prepare the existing FastAPI backend for device registration from the React dashboard.REQUIREMENTS:1. Inspect the existing POST /devices endpoint.2. Review the request and response Pydantic schemas.3. Identify all required device registration fields.4. Verify device name, device type and IP validation.5. Confirm duplicate-device handling.6. Confirm successful SQLite persistence.7. Confirm appropriate HTTP status codes and useful error messages.8. Verify frontend access through existing CORS or Vite proxy setup.9. Preserve structured logging and X-Request-ID.10. Preserve existing endpoints, database records, filtering, pagination and seed data.11. Make only necessary backend fixes; do not redesign working functionality.12. Add or update automated tests only where needed.13. Run the complete backend test suite.DO NOT:- Create React components or modify the frontend.- Add new endpoints unnecessarily or replace SQLite.- Introduce authentication, Docker or cloud services.REPORT:- Existing POST /devices request schema- Backend changes, if any- Test results- Confirmation backend is ready for ReactIMPORTANT: Preserve all completed Hands-on 1–5 functionality.
+Backend verification | Device registration
+Use Swagger POST /devices → Try it out. Enter the required fields from the live schema, execute, and confirm the response. Then call GET /devices and refresh to verify SQLite persistence. Test a duplicate registration to confirm useful error handling.
+Step 3 | React Copilot prompt — Add Device form
+Paste this prompt into GitHub Copilot Agent Mode in the SAME project workspace. Execute and verify before moving to the next prompt.
+PROJECT: NetPulseSTEP 6 — LEVEL 1: REACT DEVICE REGISTRATIONContinue the existing React dashboard from Step 5.Do not recreate the frontend.OBJECTIVE:Allow users to register network devices directly from the React dashboard.REQUIREMENTS:1. Inspect existing React components and API service.2. Use the verified FastAPI POST /devices endpoint.3. Add an "Add Device" button to the dashboard.4. Open a clean registration form when clicked.5. Use the actual backend request schema and all required fields.6. Use existing device-type values and validation rules.7. Validate required inputs before submission.8. Submit through the existing API service.9. Display a loading state during submission.10. Show success feedback after registration.11. Handle validation, duplicate and network errors.12. Reset or close the form after success.13. Refresh inventory and total/online/offline summary cards.14. Preserve existing dashboard layout and styling.15. Ensure the form works on desktop and mobile.16. Run React production build and resolve errors.DO NOT:- Modify backend code or create new API endpoints.- Add search, filtering, pagination or status editing in this level.- Introduce authentication or unnecessary dependencies.REPORT:- Files created or modified- API integration details- Build results- Manual verification stepsIMPORTANT: Preserve Hands-on 5 dashboard features.
+Step 4 | Run React and test device registration
+Terminal 2 — new PowerShell terminal, project root
+cd frontendnpm installnpm run buildnpm run dev
+Open the Vite URL shown in the terminal (usually http://localhost:5173/). Keep FastAPI running in Terminal 1.
+Test input
+Example
+Device ID
+RTR-106 (only if the schema requires it)
+Device name
+Chennai-Edge-Router
+Device type
+Router
+IP address
+192.168.80.10
+Expected: Add Device opens a form, submits to POST /devices, handles errors, closes or resets on success, and refreshes inventory and summary cards. If the initial 16-device database gained one online device, the reference dashboard shows 17 total / 13 online / 4 offline. Actual counts depend on your records.
+Step 5 | Backend Copilot prompt — search and filters
+Paste this prompt into GitHub Copilot Agent Mode in the SAME project workspace. Execute and verify before moving to the next prompt.
+PROJECT: NetPulseSTEP 6 — LEVEL 2: BACKEND SEARCH AND FILTERINGContinue the existing NetPulse application.Do not recreate the project.OBJECTIVE:Verify that existing FastAPI backend supports React device search and filtering.REQUIREMENTS:1. Inspect existing GET /devices endpoint.2. Verify search, status and device_type query parameters.3. Confirm search behavior against existing device records.4. Verify online/offline status filtering.5. Verify router/switch/server device-type filtering.6. Confirm combined search and filters in one request.7. Preserve JSON list response compatibility with React.8. Preserve existing backend limit/offset behavior; do not add pagination UI.9. Preserve deterministic ordering and empty-list responses.10. Preserve SQLite, logging and X-Request-ID.11. Add or update tests only if needed.12. Run complete backend test suite.DO NOT:- Create endpoints, modify React or change database schema.- Replace API response formats or add cloud/authentication.REPORT:- Supported query parameters and example requests- Modified files, if any- Test results and readiness for ReactIMPORTANT: Preserve Hands-on 1–5 and Hands-on 6 Level 1.
+Backend verification | Search and filters
+API request
+Expected result
+GET /devices?search=Chennai
+Matching records based on existing search behavior
+GET /devices?status=offline
+Offline devices only
+GET /devices?device_type=router
+Router devices only
+GET /devices?status=online&device_type=router
+Only matching online routers
+GET /devices?search=NoSuchDevice
+Empty JSON list
+Run python -m pytest tests/ -q again after any backend changes. Existing backend pagination semantics remain intact, but no React pagination controls are required.
+Step 6 | React Copilot prompt — search and filters
+Paste this prompt into GitHub Copilot Agent Mode in the SAME project workspace. Execute and verify before moving to the next prompt.
+PROJECT: NetPulseSTEP 6 — LEVEL 2: REACT DEVICE SEARCH AND FILTERINGContinue the existing React dashboard from Hands-on 6 Level 1.Do not recreate or redesign the application.OBJECTIVE:Allow users to search and filter network devices directly from React.REQUIREMENTS:1. Inspect existing React components, inventory and API service.2. Reuse GET /devices.3. Add search input above the inventory table.4. Use existing backend search behavior (name/IP as supported).5. Add Status filter: All, Online, Offline.6. Add Device Type filter: All, Router, Switch, Server.7. Allow all search and filters to work together.8. Pass selected values as query parameters to GET /devices.9. Use backend filtering, not duplicated React filtering.10. Refresh inventory when search/filter values change.11. Show a clear empty state when no records match.12. Provide a Clear Filters action.13. Handle loading and API errors gracefully.14. Keep summary cards based on full inventory, not filtered rows.15. Preserve Add Device and current responsive styling.16. Do not implement pagination controls.17. Run React production build and resolve errors.DO NOT:- Modify backend or SQLite data.- Add endpoints, status editing or unnecessary dependencies.REPORT:- Modified files and API query integration- Build results- Manual verification stepsIMPORTANT: Preserve Hands-on 6 Level 1 functionality.
+Step 7 | Final verification
+Check
+Expected result
+Search for Chennai
+Only matching device rows are shown
+Status → Offline
+Only offline device rows are shown
+Device Type → Router
+Only router device rows are shown
+Combine search + filters
+Results satisfy all selected conditions
+Clear Filters
+Full inventory returns
+Summary cards
+Full-inventory counts remain accurate
+Add Device
+Registration still works and persists
+React production build
+npm run build succeeds
+Final dashboard reference: 17 total devices, 13 online and 4 offline. The screenshot below shows the agreed frozen UI; counts may vary based on your SQLite database.
+Evidence to submit
+Backend pytest result and Swagger registration response.
+React Add Device form and successful device registration in inventory.
+Search, status filter, device-type filter and Clear Filters results.
+Successful npm run build and final dashboard screenshot.
+Completion: one incremental NetPulse application with FastAPI, SQLite and React device registration/search/filtering. No pagination UI, device status editing, authentication, Docker or cloud deployment in Hands-on 6.

@@ -816,7 +816,7 @@ JWT-based authentication and user management.
 ```bash
 curl -X POST http://localhost:8000/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username": "admin", "password": "admin123"}'
+  -d '{"username": "admin", "password": "<your-admin-password>"}'
 
 # Returns: JWT token with 24h expiration
 ```
@@ -846,9 +846,9 @@ curl http://localhost:8000/auth/users?token=eyJ0...
 - In-memory user store (use DB in production)
 - Token refresh capability
 
-**Default Users:**
-- admin / admin123 (role: admin)
-- monitor / monitor123 (role: viewer)
+**Demo Users:** Set `DEMO_ADMIN_PASSWORD` and `DEMO_VIEWER_PASSWORD` in
+the ignored local `.env`, then run `python scripts/seed_users.py`.
+There are no default passwords.
 
 ---
 
@@ -883,7 +883,7 @@ curl http://localhost:8000/analytics/health-score
 # 5. Login for protected endpoints
 TOKEN=$(curl -s -X POST http://localhost:8000/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin123"}' | jq -r '.access_token')
+  -d '{"username":"admin","password":"<your-admin-password>"}' | jq -r '.access_token')
 
 curl "http://localhost:8000/auth/users?token=$TOKEN"
 
@@ -980,7 +980,7 @@ Implements JWT-based authentication with role-based access control and secure pa
 `ash
 curl -X POST http://localhost:8000/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin123"}'
+  -d '{"username":"admin","password":"<your-admin-password>"}'
 
 # Response:
 # {
@@ -1020,7 +1020,7 @@ Seed users with idempotent script:
 `ash
 python scripts/seed_users.py
 # Creates: admin (role: admin), viewer (role: viewer)
-# Default passwords: admin123, viewer123
+# Set DEMO_ADMIN_PASSWORD and DEMO_VIEWER_PASSWORD in local .env first.
 # Safe to run multiple times (checks existing users first)
 `
 

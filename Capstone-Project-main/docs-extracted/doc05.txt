@@ -1,0 +1,119 @@
+Capstone Hands-on 5: NetPulse - Advanced FastAPI & React Dashboard
+Incremental capstone  |  FastAPI + SQLite + React  |  Learner practice
+Lab overview
+Business scenario: An IT administrator needs a searchable network-device backend and a simple web dashboard showing live device inventory. Continue the SAME NetPulse application from Hands-on 1–4; do not start a new project.
+What you will achieve: (1) verify advanced FastAPI list functionality; (2) add 15 repeatable SQLite demo records; (3) connect an existing React dashboard to the API; (4) display total, online and offline counts plus a device table. React search/filter controls are a later enhancement, not a required result of this lab.
+Before you begin
+Open your existing NetPulse project folder in VS Code. Select GitHub Copilot Chat → Agent Mode. Keep your current app/, tests/, netpulse.db and frontend/ files.
+Requirements: Python virtual environment, Node.js/npm, FastAPI backend, SQLite database and existing React + Vite application. Open a VS Code terminal at the NetPulse project root before running backend commands; use cd frontend only for React commands.
+Important: your existing data may contain a UUID-style device ID. Do not rewrite identifiers or assume POST /devices accepts learner-supplied IDs. Inspect the actual API schema first.
+Step 1 | Check the existing backend
+Terminal 1 — PowerShell, project root
+.\.venv\Scripts\Activate.ps1python -m pytest -qpython -m uvicorn app.main:app --reload
+Open Swagger: http://127.0.0.1:8000/docs  |  Direct device API: http://127.0.0.1:8000/devices
+Expected: tests pass (the trainer reference run showed 46 passed, 1 warning; your count may differ). GET /devices returns a JSON list. Keep this terminal running.
+Step 2 | FastAPI Copilot prompt — verify API and seed 15 devices
+Paste the complete prompt below into GitHub Copilot Agent Mode at the project root. This is the backend prompt for Hands-on 5.
+Inspect the EXISTING NetPulse FastAPI application, SQLAlchemy models, SQLite connection, device repository/service, API routes, and pytest tests. DO NOT recreate the app, reset the database, change API paths, or weaken tests.A. Verify GET /devices already supports optional status, device_type, search, limit, offset; preserve its JSON list response and existing behavior. No limit and no offset means all matches. With offset but no limit use configured DEFAULT_PAGE_SIZE. Sort by device_id before pagination. Invalid limit=0, limit=101, offset=-1 must return 422. Preserve logging and X-Request-ID. Only repair a feature if it is missing or failing.B. Create scripts/seed_devices.py using the EXACT 15 device rows in the dataset table below. Adapt to the ACTUAL existing model/API contract: do not assume IDs are generated or supplied; preserve original records. Use the existing database/session conventions. If status cannot be supplied on creation, use the existing status-update workflow.C. Make the seed idempotent: identify existing demo records by a stable unique attribute (e.g. name or IP), skip them on repeated runs, and report inserted/skipped counts. Never delete or overwrite unrelated devices. Do not introduce another database, cloud service or Docker.D. Add or adjust isolated tests only if needed. Run python -m pytest -q and report changed files, actual test count and any assumptions. Stop after the backend/seed task.
+Sample seed dataset — use these exact 15 rows
+Device name
+Type
+IP address
+Status
+Cisco-Core-Router-01
+router
+192.168.60.11
+online
+Branch-Router-02
+router
+192.168.60.12
+offline
+Office-Router-03
+router
+192.168.60.13
+online
+Edge-Router-04
+router
+192.168.60.14
+online
+Lab-Router-05
+router
+192.168.60.15
+offline
+Cisco-Edge-Switch-01
+switch
+10.20.60.21
+online
+Floor-Switch-02
+switch
+10.20.60.22
+online
+Branch-Switch-03
+switch
+10.20.60.23
+offline
+Lab-Switch-04
+switch
+10.20.60.24
+online
+Access-Switch-05
+switch
+10.20.60.25
+online
+App-Server-01
+server
+172.16.60.31
+online
+Database-Server-02
+server
+172.16.60.32
+online
+Backup-Server-03
+server
+172.16.60.33
+offline
+File-Server-04
+server
+172.16.60.34
+online
+Monitoring-Server-05
+server
+172.16.60.35
+online
+Step 3 | Run seed script and verify FastAPI
+Terminal 1 — stop Uvicorn with Ctrl+C, then run
+python scripts/seed_devices.pypython scripts/seed_devices.pypython -m pytest -qpython -m uvicorn app.main:app --reload
+Expected: first run inserts missing demo devices; second run inserts zero duplicates. The original record remains. If you previously had one device, the dashboard should show 16 total (12 online, 4 offline). Counts may differ if other records already exist.
+Swagger checks — http://127.0.0.1:8000/docs
+Request
+Expected result
+GET /devices
+All matching records as JSON list
+GET /devices?status=offline
+Offline records only
+GET /devices?device_type=router
+Router records only
+GET /devices?search=Cisco
+Cisco name matches
+GET /devices?limit=5&offset=5
+Up to five records from offset 5
+GET /devices?limit=101
+HTTP 422
+Step 4 | React Copilot prompt — connect the dashboard
+This is the second and final Copilot prompt. Use it in the same VS Code workspace. The goal is a working dashboard, not advanced React filters yet.
+Inspect the EXISTING NetPulse frontend/ React + TypeScript + Vite application and the actual FastAPI GET /devices JSON response. Keep the current NetPulse design; DO NOT recreate frontend/ or hardcode the sample device dataset.1. Use the existing working Vite proxy (or minimally fix it) so frontend requests reach FastAPI at http://127.0.0.1:8000. Avoid a /devices 404.2. Fetch GET /devices when the dashboard loads; display loading, empty and error states.3. Display Total Devices, Online Devices and Offline Devices cards calculated from the returned records.4. Show a device inventory table with ID, name, type, IP address and status. Handle existing string or UUID-style IDs without changing the backend.5. Keep React code typed and accessible. Do not add fake API data, new backend endpoints, search/filter controls, registration forms, authentication or new pages in this level.6. Run npm run build and report changed files. Preserve all working FastAPI code and SQLite data.
+Step 5 | Start React and open the final application
+Terminal 2 — new PowerShell terminal, project root
+cd frontendnpm installnpm run buildnpm run dev
+Open the local Vite URL shown in the terminal, usually http://localhost:5173/ . Keep FastAPI running at http://127.0.0.1:8000/ in Terminal 1.
+Final verification checklist
+Dashboard shows NetPulse heading, three summary cards and the device inventory table.
+The original device remains, and the 15 seeded devices appear; statuses are correctly counted.
+Refresh the browser: records persist because React fetches FastAPI/SQLite, not hardcoded values.
+Chrome DevTools → Network → GET /devices returns HTTP 200 (not 404).
+Expected output — NetPulse React dashboard
+Example output: 16 total devices, 12 online and 4 offline after adding 15 seed records to an existing one-device database. Your totals may vary if you already have additional records.
+FastAPI Swagger works; python -m pytest -q passes; npm run build succeeds.
+Evidence to submit
+Capture: (1) pytest result; (2) first and second seed runs; (3) Swagger GET /devices and one filter; (4) React dashboard with populated cards and table; (5) successful npm run build. Do not submit secrets or the .env file.
+Completion: one incremental NetPulse application with FastAPI, SQLite and a connected React device dashboard. Interactive React search, filters and pagination are reserved for a later UI enhancement.

@@ -1,0 +1,163 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Device Overview - NetPulse Admin</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">⚡</div>
+                    <span>netpulse.</span>
+                </div>
+            </div>
+            
+            <div class="workspace-title">Workspace</div>
+            <div class="nav-item active">
+                <span>📊</span>
+                <span>Overview</span>
+            </div>
+            <a href="{% url 'devices:device_list' %}" class="nav-item" style="text-decoration: none; color: inherit;">
+                <span>🖥️</span>
+                <span>Devices</span>
+                <div class="nav-badge">{{ total_devices }}</div>
+            </a>
+            
+            <div class="sidebar-footer">
+                <div style="margin-bottom: 10px;">
+                    <div class="status-indicator"></div>
+                    <span style="margin-left: 6px;">All systems monitored</span>
+                </div>
+                <div>NETPULSE MONITORING</div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <div class="section-label">Network Operations</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 class="page-title">Device overview</h1>
+                        <p class="page-subtitle">A clear view of the devices keeping your offices connected.</p>
+                    </div>
+                    <button class="btn btn-primary">+ Add device</button>
+                </div>
+            </div>
+            
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <div class="stat-icon">📦</div>
+                        Total devices
+                    </div>
+                    <div class="stat-value">{{ total_devices }}</div>
+                    <div class="stat-description">Across all office locations</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <div class="stat-icon">✓</div>
+                        Online
+                    </div>
+                    <div class="stat-value" style="color: #10b981;">{{ online_devices }}</div>
+                    <div class="stat-description">Operating normally</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <div class="stat-icon">⚠️</div>
+                        Offline
+                    </div>
+                    <div class="stat-value" style="color: #ef4444;">{{ offline_devices }}</div>
+                    <div class="stat-description">Devices needing attention</div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-label">
+                        <div class="stat-icon">📍</div>
+                        Locations
+                    </div>
+                    <div class="stat-value">{{ locations }}</div>
+                    <div class="stat-description">Office locations covered</div>
+                </div>
+            </div>
+            
+            <!-- Device Inventory Table -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 class="table-title">Device inventory</h2>
+                    <span style="color: var(--text-secondary); font-size: 12px;">{{ total_devices }} total</span>
+                </div>
+                
+                <div style="padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; gap: 10px;">
+                    <input type="text" class="search-box" placeholder="Search by name, ID, IP or location" style="flex: 1;">
+                    <select class="filter-select">
+                        <option>All device types</option>
+                        <option value="server">Server</option>
+                        <option value="router">Router</option>
+                        <option value="switch">Switch</option>
+                        <option value="firewall">Firewall</option>
+                    </select>
+                    <select class="filter-select">
+                        <option>All statuses</option>
+                        <option value="online">Online</option>
+                        <option value="offline">Offline</option>
+                    </select>
+                    <button class="btn" style="background: white; border: 1px solid var(--border-color); color: var(--text-primary);">Apply filters</button>
+                </div>
+                
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>Type</th>
+                            <th>IP Address</th>
+                            <th>Status</th>
+                            <th>Location</th>
+                            <th>Added</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for device in recent_devices %}
+                        <tr>
+                            <td>
+                                <div class="device-name">{{ device.name }}</div>
+                                <div class="device-id">{{ device.device_id }}</div>
+                            </td>
+                            <td>{{ device.get_device_type_display }}</td>
+                            <td>{{ device.ip_address }}</td>
+                            <td>
+                                {% if device.status == 'online' %}
+                                    <span class="badge badge-online">
+                                        <span>●</span> Online
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-offline">
+                                        <span>●</span> Offline
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>{{ device.location }}</td>
+                            <td>{{ device.added_date|date:"M d, Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                                No devices found. Add your first device to get started.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

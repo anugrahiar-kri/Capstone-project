@@ -1,0 +1,135 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Devices - NetPulse Admin</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">⚡</div>
+                    <span>netpulse.</span>
+                </div>
+            </div>
+            
+            <div class="workspace-title">Workspace</div>
+            <a href="{% url 'devices:overview' %}" class="nav-item">
+                <span>📊</span>
+                <span>Overview</span>
+            </a>
+            <div class="nav-item active">
+                <span>🖥️</span>
+                <span>Devices</span>
+                <div class="nav-badge">{{ devices|length }}</div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div style="margin-bottom: 10px;">
+                    <div class="status-indicator"></div>
+                    <span style="margin-left: 6px;">All systems monitored</span>
+                </div>
+                <div>NETPULSE MONITORING</div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <div class="section-label">Network Operations</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 class="page-title">All Devices</h1>
+                        <p class="page-subtitle">Complete inventory of all network devices in your organization.</p>
+                    </div>
+                    <button class="btn btn-primary">+ Add device</button>
+                </div>
+            </div>
+            
+            <!-- Search and Filters -->
+            <div class="table-container">
+                <div style="padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; gap: 10px; flex-wrap: wrap;">
+                    <form method="get" style="display: flex; gap: 10px; flex: 1; min-width: 300px;">
+                        <input type="text" name="search" class="search-box" placeholder="Search by name, ID, IP or location" value="{{ search_query }}" style="flex: 1;">
+                        
+                        <select name="type" class="filter-select">
+                            <option value="">All device types</option>
+                            <option value="server" {% if selected_type == 'server' %}selected{% endif %}>Server</option>
+                            <option value="router" {% if selected_type == 'router' %}selected{% endif %}>Router</option>
+                            <option value="switch" {% if selected_type == 'switch' %}selected{% endif %}>Switch</option>
+                            <option value="firewall" {% if selected_type == 'firewall' %}selected{% endif %}>Firewall</option>
+                        </select>
+                        
+                        <select name="status" class="filter-select">
+                            <option value="">All statuses</option>
+                            <option value="online" {% if selected_status == 'online' %}selected{% endif %}>Online</option>
+                            <option value="offline" {% if selected_status == 'offline' %}selected{% endif %}>Offline</option>
+                        </select>
+                        
+                        <button type="submit" class="btn" style="background: var(--primary-color); color: white;">Apply filters</button>
+                        {% if search_query or selected_type or selected_status %}
+                            <a href="{% url 'devices:device_list' %}" class="btn" style="background: white; border: 1px solid var(--border-color); color: var(--text-primary);">Clear filters</a>
+                        {% endif %}
+                    </form>
+                </div>
+                
+                <!-- Devices Table -->
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Device</th>
+                            <th>Type</th>
+                            <th>IP Address</th>
+                            <th>Status</th>
+                            <th>Location</th>
+                            <th>Added</th>
+                            <th>Last Seen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for device in devices %}
+                        <tr>
+                            <td>
+                                <div class="device-name">{{ device.name }}</div>
+                                <div class="device-id">{{ device.device_id }}</div>
+                            </td>
+                            <td>
+                                <span style="display: inline-block; padding: 4px 8px; background: var(--bg-color); border-radius: 4px; font-size: 12px;">
+                                    {{ device.get_device_type_display }}
+                                </span>
+                            </td>
+                            <td>{{ device.ip_address }}</td>
+                            <td>
+                                {% if device.status == 'online' %}
+                                    <span class="badge badge-online">
+                                        <span>●</span> Online
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-offline">
+                                        <span>●</span> Offline
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td>{{ device.location }}</td>
+                            <td>{{ device.added_date|date:"M d, Y" }}</td>
+                            <td style="font-size: 12px; color: var(--text-secondary);">{{ device.last_seen|date:"M d, Y H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                                <div style="font-size: 16px; margin-bottom: 10px;">📭 No devices found</div>
+                                <div>Try adjusting your search or filters to find devices.</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

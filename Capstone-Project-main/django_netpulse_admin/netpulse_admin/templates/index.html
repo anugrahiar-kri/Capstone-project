@@ -1,0 +1,140 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetPulse Admin Dashboard</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .landing-page {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .landing-content {
+            text-align: center;
+            color: white;
+            padding: 40px;
+            max-width: 600px;
+        }
+        
+        .landing-logo {
+            font-size: 72px;
+            margin-bottom: 30px;
+        }
+        
+        .landing-title {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        
+        .landing-subtitle {
+            font-size: 20px;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+        
+        .landing-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .landing-btn {
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: 2px solid white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .landing-btn-primary {
+            background: white;
+            color: #667eea;
+        }
+        
+        .landing-btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        .landing-btn-secondary {
+            background: transparent;
+            color: white;
+        }
+        
+        .landing-btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-3px);
+        }
+        
+        .landing-features {
+            margin-top: 60px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 30px;
+            text-align: center;
+        }
+        
+        .feature {
+            opacity: 0.9;
+        }
+        
+        .feature-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+        
+        .feature-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="landing-page">
+        <div class="landing-content">
+            <div class="landing-logo">⚡</div>
+            <h1 class="landing-title">NetPulse Admin</h1>
+            <p class="landing-subtitle">Network Device Management & Monitoring Dashboard</p>
+            
+            <div class="landing-buttons">
+                <a href="{% url 'devices:overview' %}" class="landing-btn landing-btn-primary">
+                    Go to Dashboard
+                </a>
+                <a href="{% url 'admin:index' %}" class="landing-btn landing-btn-secondary">
+                    Admin Panel
+                </a>
+            </div>
+            
+            <div class="landing-features">
+                <div class="feature">
+                    <div class="feature-icon">📊</div>
+                    <div class="feature-name">Dashboard</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">🖥️</div>
+                    <div class="feature-name">Device Management</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">📍</div>
+                    <div class="feature-name">Location Tracking</div>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">⚙️</div>
+                    <div class="feature-name">Status Monitoring</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

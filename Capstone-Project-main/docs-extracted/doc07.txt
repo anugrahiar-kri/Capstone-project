@@ -1,0 +1,47 @@
+Capstone Hands-on 7: NetPulse - Advanced SQLite Analytics
+Incremental capstone  |  FastAPI + SQLAlchemy + SQLite + React  |  Learner practice
+Lab overview
+Business scenario: Network operations teams need actionable device-health and alert insights, not just a list of network assets. Extend the existing NetPulse application to compute analytics with advanced SQL and display them on the current React dashboard.
+Duration
+Prerequisites
+Outcome
+120-150 minutes
+Completed Hands-on 1-6; VS Code + GitHub Copilot
+SQL analytics endpoint, device/alert visualizations and validated demo alerts
+Learning objectives
+Use SQLAlchemy to implement aggregation, JOIN, GROUP BY, HAVING and latest-alert queries.
+Inspect SQLite query plans without replacing the existing database.
+Build typed React analytics views using actual FastAPI data.
+Demonstrate repeatable alert records while preserving existing learner data.
+Validate pytest, frontend build, database integrity and a Git checkpoint.
+Before you begin
+Open the SAME NetPulse project in VS Code. Keep the existing FastAPI, SQLite and React applications; do not start a new project. Use Copilot Agent Mode and execute the three supplied TXT prompts sequentially. Actual SQL table/column names must be discovered from the source.
+.\.venv\Scripts\Activate.ps1python -m pytest -qpython -m uvicorn app.main:app --reload
+Swagger: http://127.0.0.1:8000/docs  |  React: http://localhost:5173/ (or the Vite URL shown).
+Step 1 | Backend analytics - Copilot Prompt 1
+Open 01_Backend_Advanced_SQLite_Analytics.txt and paste the COMPLETE prompt into Copilot Agent Mode. Verify the actual models and relationships before accepting code changes.
+PROJECT: NetPulse | HANDS-ON 7 | BACKENDAdvanced SQLite Queries and Data AccessContinue the SAME NetPulse repository from Hands-on 6. Do not recreate the project.Inspect the actual FastAPI application, SQLite schema, SQLAlchemy models, repositories, alert relationships, endpoints and tests before editing.Implement a read-only GET /analytics/devices endpoint, using existing architecture. Include total/online/offline devices; counts by device type and status; total alerts; alert counts per device; repeated-alert devices; and latest alerts. Use SQLAlchemy queries to demonstrate AND/OR conditions, COUNT, GROUP BY, INNER JOIN, LEFT OUTER JOIN, HAVING, ORDER BY and a latest-alert subquery where supported by the actual schema. Handle devices with no alerts and empty databases. Keep device and alert records unchanged. Use EXPLAIN QUERY PLAN to inspect relevant queries; add an index only if justified. Preserve request tracing, logging, existing endpoints and JSON contracts.Add isolated pytest coverage for grouped totals, joins, repeated alerts, latest alerts, empty results and the analytics endpoint. Run the full test suite. Report actual tables/columns used, files changed, example JSON response, query plan findings and test results.Do NOT edit React, reset the DB, replace SQLite, introduce microservices, authentication, pagination UI or cloud services. Stop after backend validation.
+Step 2 | Verify the analytics API
+Run pytest and inspect GET /analytics/devices in Swagger. Confirm device totals, per-type online/offline counts, alert totals, repeated-alert devices and latest alerts. Empty alert results are valid before demo alerts are seeded.
+python -m pytest -q# Swagger: GET /analytics/devices
+Step 3 | React dashboard - Copilot Prompt 2
+Open 02_Frontend_React_Analytics.txt and paste the COMPLETE prompt. Preserve Add Device, search, filters and the inventory table. Use the API response for all analytics values.
+PROJECT: NetPulse | HANDS-ON 7 | FRONTENDReact Analytics DashboardContinue the existing React + Vite + TypeScript dashboard from Hands-on 6. Do not recreate it. Inspect the ACTUAL GET /analytics/devices JSON response and existing API client/components before coding.Keep Total/Online/Offline cards, Add Device, search, status/type filters, Clear Filters and device inventory unchanged. Add Device Analytics with grouped Router/Switch/Server online/offline horizontal stacked bars (simple CSS bars are acceptable; avoid extra dependencies unless justified). Add Alert Analytics with total alerts, repeated-alert-device count, repeated-alert table and latest-alert cards. Use ONLY real API values, never hardcoded analytics. Implement typed API response, loading/empty/error states, responsive styling and refresh after successful registration. Preserve existing dashboard design. No pagination UI or status editing.Run npm run build and report modified files, API mapping, build output and manual checks. Do NOT edit backend or DB. Stop after frontend validation.
+cd frontendnpm run buildnpm run dev
+Step 4 | Demonstrate alert records, JOIN and HAVING
+Before this activity, the alert cards may show zero. Open 03_Alert_Seed_JOIN_HAVING_Verification.txt and use Copilot to back up the local DB, seed only clearly marked demo alerts, verify repeatability and run tests. A device being offline does not itself guarantee an alert row exists.
+PROJECT: NetPulse | HANDS-ON 7 | ALERT ANALYTICS DEMONSTRATIONInspect existing SQLite alert model, analytics repository and database path. Explain which tables and relationships exist. Back up the local netpulse.db before any write. Only if the schema supports alerts, create a small set of clearly marked DEMO alerts referencing existing devices (including at least two alerts for one device). Make the seed operation IDEMPOTENT, repeatable and reversible, with cleanup limited to demo alerts. Do not modify device rows, delete existing alerts or reset the database. If no alerts schema exists, report the gap and STOP for approval.Validate actual JOIN, GROUP BY, HAVING and latest-alert query results, confirm GET /analytics/devices and the dashboard reflect the seeded alerts, and check a second seed run does not duplicate alerts. Add automated isolated tests. Run python -m pytest -q and git diff --check. Report changed files, backup path, demo alert IDs, query outcomes and test counts. Do not change the React design or introduce unrelated features.
+SQL learning checkpoint (illustrative names only; adapt to the inspected schema):
+SELECT a.device_id, COUNT(*) AS alert_countFROM alerts AS aGROUP BY a.device_idHAVING COUNT(*) > 1;
+JOIN associates alerts with device names; GROUP BY counts alerts; HAVING identifies repeat offenders; a latest-alert query selects the most recent event. The project may implement these with SQLAlchemy rather than raw SQL.
+Step 5 | Final dashboard evidence
+Observed Hands-on 7 checkpoint: 17 devices (13 online, 4 offline), 4 demo alerts, 1 repeated-alert device (RTR-103). Counts may vary with learner data. Capture the dashboard and explain each SQL concept using the displayed results.
+Step 6 | Validation and source archive
+Observed backend validation: 54 tests passed; git diff --check passed; one pre-existing Starlette/httpx deprecation warning. A screenshot does not prove frontend build success: run it separately.
+.\.venv\Scripts\Activate.ps1python -m pytest -qgit diff --checkcd frontendnpm run buildcd ..
+Use 04_Git_Checkpoint_and_ZIP_Commands.ps1 for the reviewed Git commit/tag and tracked-source ZIP command. Do not include local SQLite data, secrets, dependencies or build outputs in the source archive.
+Evidence to submit
+Swagger response from GET /analytics/devices and a passing pytest screenshot.
+Dashboard screenshot showing device distribution, repeated-alert device and latest alerts.
+Proof that repeated seed execution does not duplicate alerts; database backup and cleanup instructions.
+Successful npm run build, Git commit/tag and NetPulse_HandsOn07_Source.zip.
