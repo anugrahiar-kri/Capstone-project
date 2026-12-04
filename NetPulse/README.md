@@ -885,3 +885,52 @@ Access interactive API documentation:
 - **Swagger UI:** http://localhost:8000/docs
 - **ReDoc:** http://localhost:8000/redoc
 
+
+---
+
+## Capstone 7: Advanced SQLite Analytics
+
+Implements advanced SQL queries with aggregations, JOINs, GROUP BY, HAVING, and subqueries to analyze device and alert data.
+
+### GET /analytics/devices Endpoint
+
+`ash
+curl http://localhost:8000/analytics/devices
+`
+
+**Advanced SQL Demonstrated:**
+- COUNT aggregation (total, online, offline devices)
+- GROUP BY device_type (counts by router/switch/server)
+- HAVING clause (devices with multiple alerts)
+- Subquery pattern (latest alert per device)
+- Empty result handling (no devices, no alerts)
+
+**8 New Tests** (all passing):
+- Empty database handling
+- Device count aggregation
+- Group by device type
+- Alerts per device (JOIN + GROUP BY)
+- Repeated alerts detection (HAVING)
+- Latest alert subquery
+- Empty alerts edge case
+- No devices, no alerts
+
+**Result:** 35 total tests passing (27 existing + 8 new analytics)
+
+---
+
+## Capstone 8: Django Fundamentals
+
+Separate Django workspace (independent of FastAPI project).
+See: ../netpulse-django/ directory
+
+---
+
+## Capstone 9: Authentication & Security
+
+(Foundation laid, full implementation in progress)
+
+---
+
+**Latest Status:** Capstones 1-7 complete. All tests passing.
+
