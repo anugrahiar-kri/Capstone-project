@@ -1,4 +1,5 @@
-<img width="2867" height="2296" alt="screencapture-127-0-0-1-8000-docs-2026-12-03-14_27_07" src="https://github.com/user-attachments/assets/9eabdae3-1830-46a7-a3be-de2214d02942" />
+<img width="2867" height="2296" alt="screencapture-127-0-0-1-8000-docs-2026-12-04-15_14_21" src="https://github.com/user-attachments/assets/07d6e138-dc61-4009-957d-00806ad60dc6" />
+
 
 
 
