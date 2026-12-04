@@ -80,8 +80,3 @@ def update_status(device_id: str, update: StatusUpdate, service: Service) -> Dev
 @router.get("/alerts", response_model=list[AlertResponse])
 def list_alerts(service: Service) -> list[AlertResponse]:
     return service.list_alerts()
-
-
-@router.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}

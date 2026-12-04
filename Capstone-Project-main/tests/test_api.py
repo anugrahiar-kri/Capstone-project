@@ -1,15 +1,19 @@
 import pytest
+from http.cookies import SimpleCookie
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.db import database
+import app.auth as auth
 import app.main as main
 from app.main import app
 
 
 @pytest.fixture
-def client(monkeypatch, tmp_path):
+def raw_client(monkeypatch, tmp_path):
+    monkeypatch.setenv("NETPULSE_USERNAME", "test-user")
+    monkeypatch.setenv("NETPULSE_PASSWORD", "test-password")
     engine = create_engine(
         f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
         connect_args={"check_same_thread": False},
@@ -21,6 +25,55 @@ def client(monkeypatch, tmp_path):
             yield test_client
     finally:
         engine.dispose()
+
+
+@pytest.fixture
+def client(raw_client):
+    response = raw_client.post("/auth/login", json={"username": "test-user", "password": "test-password"})
+    assert response.status_code == 200
+    return raw_client
+
+
+def test_login_protects_api_and_logout_revokes_session(raw_client):
+    assert raw_client.get("/health").status_code == 200
+    for path in ("/devices", "/devices/summary", "/alerts", "/analytics/devices"):
+        assert raw_client.get(path).status_code == 401
+    assert raw_client.post("/devices", json={}).status_code == 401
+    assert raw_client.patch("/devices/example/status", json={}).status_code == 401
+    assert raw_client.post("/auth/login", json={"username": "test-user", "password": "wrong"}).status_code == 401
+
+    response = raw_client.post("/auth/login", json={"username": "test-user", "password": "test-password"})
+    assert response.status_code == 200
+    assert "httponly" in response.headers["set-cookie"].lower()
+    token = raw_client.cookies.get("netpulse_session")
+    assert raw_client.get("/auth/session").status_code == 200
+    assert raw_client.get("/devices").status_code == 200
+    assert raw_client.post("/auth/logout").status_code == 200
+    assert raw_client.get("/devices").status_code == 401
+    raw_client.cookies.set("netpulse_session", token)
+    assert raw_client.get("/auth/session").status_code == 401
+
+
+def test_login_rejects_untrusted_origins_and_missing_configuration(raw_client, monkeypatch):
+    credentials = {"username": "test-user", "password": "test-password"}
+    assert raw_client.post("/auth/login", json=credentials, headers={"Origin": "http://evil.example"}).status_code == 403
+    monkeypatch.delenv("NETPULSE_PASSWORD")
+    assert raw_client.post("/auth/login", json=credentials).status_code == 503
+
+
+def test_authenticated_requests_reject_untrusted_origins(client):
+    assert client.get("/devices", headers={"Origin": "http://evil.example"}).status_code == 403
+    assert client.post("/auth/logout", headers={"Origin": "http://evil.example"}).status_code == 403
+    assert client.get("/devices").status_code == 200
+
+
+def test_expired_session_is_rejected(raw_client, monkeypatch):
+    monkeypatch.setattr(auth, "SESSION_SECONDS", 0)
+    response = raw_client.post("/auth/login", json={"username": "test-user", "password": "test-password"})
+    cookie = SimpleCookie()
+    cookie.load(response.headers["set-cookie"])
+    token = cookie["netpulse_session"].value
+    assert raw_client.get("/auth/session", headers={"Cookie": f"netpulse_session={token}"}).status_code == 401
 
 
 def test_endpoints_and_transition(client):
@@ -69,8 +122,7 @@ def test_invalid_device_returns_422(client, change):
 
 def test_openapi_contract(client):
     schema = client.get("/openapi.json").json()
-    # 8 endpoints: POST/GET /devices, GET /devices/summary, GET /devices/{device_id}, GET /devices/{device_id}/probe, PATCH /devices/{device_id}/status, GET /alerts, GET /health, GET /analytics/devices
-    assert sum(len(methods) for methods in schema["paths"].values()) == 9
+    assert sum(len(methods) for methods in schema["paths"].values()) == 12
     assert "409" in schema["paths"]["/devices"]["post"]["responses"]
     assert "404" in schema["paths"]["/devices/{device_id}"]["get"]["responses"]
     assert "404" in schema["paths"]["/devices/{device_id}/status"]["patch"]["responses"]

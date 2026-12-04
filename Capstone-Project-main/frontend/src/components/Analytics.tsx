@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Card, Table } from './ui'
+import { authenticatedFetch } from '../api'
 
 interface Analytics {
   total_devices: number
@@ -24,7 +25,7 @@ export const Analytics: React.FC = () => {
   useEffect(() => {
     const fetchAnalytics = async () => {
       try {
-        const response = await fetch('/api/analytics/devices')
+        const response = await authenticatedFetch('/api/analytics/devices')
         if (!response.ok) throw new Error('Failed to fetch analytics')
         const data = await response.json()
         setAnalytics(data)

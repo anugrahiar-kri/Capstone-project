@@ -4,11 +4,12 @@ import uuid
 from contextlib import asynccontextmanager
 
 import structlog
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.db import models
+from app.auth import ALLOWED_ORIGINS, require_login, router as auth_router
 from app.db.database import Base, engine
 from app.logging_config import configure_logging
 from app.routes.devices import router
@@ -31,7 +32,7 @@ app = FastAPI(title="NetPulse", description="Persistent device monitoring exerci
 # Add CORS middleware for React frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=list(ALLOWED_ORIGINS),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -90,8 +91,14 @@ async def request_id_middleware(request: Request, call_next):
             response.headers["X-Request-ID"] = request_id
 
 
-app.include_router(router)
-app.include_router(analytics_router)
+app.include_router(auth_router)
+app.include_router(router, dependencies=[Depends(require_login)])
+app.include_router(analytics_router, dependencies=[Depends(require_login)])
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
 @app.exception_handler(DeviceAlreadyExistsError)

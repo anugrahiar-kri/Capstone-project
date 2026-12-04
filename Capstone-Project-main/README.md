@@ -9,8 +9,8 @@
 NetPulse is a local learning project for managing network devices and alerts.
 Hands-on 1-7 use the FastAPI application and its React frontend. Hands-on 8
 is a **separate Django application** inside this folder, with its own database.
-Hands-on 9 describes security work to add to the FastAPI application; it is
-not implemented in the current code. This project is not production-ready.
+The FastAPI application includes a local-only, single-user login. It does not
+implement all Hands-on 9 security requirements and is not production-ready.
 
 ## Project layout
 
@@ -57,9 +57,9 @@ use the commands in this README instead.
    below for its actual setup and limitations.
 9. **Authentication and secure coding:** the exercise calls for password
    hashing, JWT login, admin/viewer roles and protected frontend/backend routes.
-   These features are **not implemented** in the current FastAPI application.
-   The existing routes are unauthenticated, and CORS is permissive. Do not
-   expose this development application to untrusted networks.
+   The local login uses a configured username and password and an in-memory
+   session; JWT, roles, password hashing and the remaining production controls
+   are not implemented. Do not expose this development app to untrusted networks.
 
 The extracted instructions for Hands-on 5-9 are in `docs-extracted/`.
 They describe the exercise goals and reference outcomes, not necessarily the
@@ -72,12 +72,16 @@ From `Capstone1` in PowerShell, with Python installed:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -c "from pathlib import Path; import secrets; p = Path('.env'); f = p.open('x', encoding='utf-8'); f.write('NETPULSE_USERNAME=admin\nNETPULSE_PASSWORD=' + secrets.token_urlsafe(18) + '\n'); f.close()"
 .\.venv\Scripts\python.exe -m pytest tests -q
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8001
 ```
 
 Use the existing `.venv` if it is already configured. In VS Code select
-`.venv\Scripts\python.exe` as the Python interpreter. Open
+`.venv\Scripts\python.exe` as the Python interpreter. Run the `.env` creation
+command only when no `.env` exists; it deliberately refuses to overwrite one.
+Open the ignored `.env` locally to find or change the login credentials;
+restart the API after changing them. Do not share or commit the file. Open
 http://127.0.0.1:8001/docs for Swagger or
 http://127.0.0.1:8001/health for the health check. The root redirects to
 Swagger. Stop the server with Ctrl+C. Port 8001 matches the React proxy; if
@@ -90,7 +94,8 @@ collection error.
 
 ### API walkthrough
 
-In Swagger:
+In Swagger, use `POST /auth/login` with the local `.env` credentials first.
+The browser stores an HTTP-only session cookie for subsequent requests:
 
 1. Register a device with `POST /devices`, for example:
 
@@ -151,15 +156,20 @@ mounted by `Dashboard.tsx`; use the analytics API or inspect the standalone
 `dashboard.html` separately. The `frontend-react/` folder is a separate
 starter and is not used by these commands.
 
-The standalone `frontend/dashboard.html` has no login or access control.
-For local use only, run the API on port 8000, then serve the frontend:
+For the standalone `frontend/dashboard.html`, run the API on port 8000,
+then serve the frontend:
 
 ```powershell
 python -m http.server 8080 --bind 127.0.0.1 --directory frontend
 ```
 
-Open http://127.0.0.1:8080/dashboard.html. Do not expose either server to
-untrusted networks.
+Open http://127.0.0.1:8080/dashboard.html and sign in with the credentials
+in the local `.env`. Use Log out in the sidebar to end the session.
+The API and dashboard must use the same hostname (`127.0.0.1` or `localhost`).
+Sessions expire after eight hours and are lost on API restart. This is a
+single-process local development login over HTTP, without rate limiting,
+password hashing or production-grade security. Do not expose either server
+to untrusted networks.
 
 ## Hands-on 8: independent Django project
 

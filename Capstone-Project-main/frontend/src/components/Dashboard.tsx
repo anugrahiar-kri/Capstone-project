@@ -3,6 +3,7 @@ import { Card } from './ui'
 import { AddDeviceForm } from './AddDeviceForm'
 import { DeviceInventory } from './DeviceInventory'
 import { useApi } from '../context/ApiContext'
+import { authenticatedFetch } from '../api'
 
 interface Device {
   device_id: string
@@ -30,7 +31,7 @@ export const Dashboard: React.FC = () => {
   useEffect(() => {
     const fetchSummary = async () => {
       try {
-        const response = await fetch('/api/devices/summary')
+        const response = await authenticatedFetch('/api/devices/summary')
         if (!response.ok) throw new Error('Failed to fetch summary')
         const data = await response.json()
         setSummary(data)

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react'
+import { authenticatedFetch } from '../api'
 
 interface Device {
   device_id: string
@@ -42,7 +43,7 @@ export const ApiProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (filters?.offset) params.append('offset', filters.offset.toString())
 
       const url = `/api/devices${params.toString() ? '?' + params.toString() : ''}`
-      const response = await fetch(url)
+      const response = await authenticatedFetch(url)
       if (!response.ok) throw new Error('Failed to fetch devices')
       const data = await response.json()
       setDevices(data)
@@ -57,7 +58,7 @@ export const ApiProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLoading(true)
     setError(null)
     try {
-      const response = await fetch('/api/devices', {
+      const response = await authenticatedFetch('/api/devices', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(device)
