@@ -22,3 +22,15 @@ class AlertRow(Base):
     device_id = Column(String, nullable=False, index=True)
     message = Column(String, nullable=False)
     timestamp = Column(String, nullable=False)
+
+
+class UserRow(Base):
+    """SQLAlchemy model for User (Capstone 9)."""
+    __tablename__ = "users"
+    
+    username = Column(String, primary_key=True, index=True, unique=True)
+    hashed_password = Column(String, nullable=False)
+    role = Column(String, nullable=False, default="viewer")  # admin or viewer
+    is_active = Column(String, nullable=False, default="1")
+    created_at = Column(String, nullable=False, default=lambda: datetime.utcnow().isoformat())
+

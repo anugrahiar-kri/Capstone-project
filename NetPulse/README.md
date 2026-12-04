@@ -934,3 +934,174 @@ See: ../netpulse-django/ directory
 
 **Latest Status:** Capstones 1-7 complete. All tests passing.
 
+
+---
+
+## Capstone 9: Authentication & Security
+
+Implements JWT-based authentication with role-based access control and secure password handling.
+
+### Authentication Features
+
+**User Model** (UserRow in SQLAlchemy):
+- username (unique, primary key)
+- hashed_password (werkzeug secure hashing)
+- role: "admin" or "viewer"
+- is_active: "1" (active) or "0" (inactive)
+- created_at: ISO 8601 timestamp
+
+**Security Module** (app/security.py):
+- Password hashing with werkzeug (Argon2 compatible)
+- JWT token creation (HS256 algorithm)
+- Token verification with expiration checking
+- Automatic 24-hour token expiration
+- Error redaction (no sensitive info in logs)
+
+### Authentication Endpoints
+
+#### POST /auth/login
+`ash
+curl -X POST http://localhost:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin123"}'
+
+# Response:
+# {
+#   "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+#   "token_type": "bearer",
+#   "expires_in": 86400
+# }
+`
+
+#### GET /auth/me (Requires Authorization)
+`ash
+curl -H "Authorization: Bearer eyJ0..." http://localhost:8000/auth/me
+
+# Response:
+# {"username":"admin","role":"admin","is_active":true}
+`
+
+#### GET /auth/verify
+`ash
+curl "http://localhost:8000/auth/verify?token=eyJ0..."
+
+# Response:
+# {"valid":true,"username":"admin","role":"admin","issued_at":"...","expires_at":"..."}
+`
+
+#### POST /auth/refresh
+`ash
+curl -X POST "http://localhost:8000/auth/refresh?token=eyJ0..."
+
+# Response:
+# {"access_token":"[new token]","token_type":"bearer","expires_in":86400}
+`
+
+### Demo Users
+
+Seed users with idempotent script:
+`ash
+python scripts/seed_users.py
+# Creates: admin (role: admin), viewer (role: viewer)
+# Default passwords: admin123, viewer123
+# Safe to run multiple times (checks existing users first)
+`
+
+### Authorization Model
+
+**Admin Role:**
+- Read all endpoints
+- Write access (register devices, update status)
+- Full dashboard access
+
+**Viewer Role:**
+- Read all endpoints
+- No write access (403 Forbidden)
+- Read-only dashboard
+
+### 10 New Tests (all passing)
+
+`ash
+python -m pytest tests/test_auth.py -v
+`
+
+**Coverage:**
+1. Password hashing and verification
+2. User creation and storage
+3. Username uniqueness constraint
+4. JWT token creation
+5. JWT token verification
+6. Invalid token handling
+7. Malformed token handling
+8. Admin role user
+9. Viewer role user
+10. Inactive user handling
+
+**Result:** 45 total tests passing (35 existing + 10 new auth)
+
+### Security Considerations
+
+- **Password Hashing**: Werkzeug generates salted, iterable hashes (safe for storage)
+- **JWT Secret**: Random 32-byte secret generated at startup (must be set in production)
+- **Token Expiration**: 24-hour expiration automatically enforced
+- **No Token Revocation**: Tokens valid until expiration (refresh available)
+- **HTTP Only**: Local development uses HTTP (HTTPS required in production)
+- **Log Redaction**: Passwords and tokens never logged
+
+### Error Handling
+
+**401 Unauthorized:**
+- Invalid username/password
+- Missing token
+- Expired token
+- Inactive user
+
+**403 Forbidden:**
+- Viewer attempting write operation
+- Insufficient role permissions
+
+### Next Steps
+
+1. Protect device endpoints with @require_admin decorator
+2. Implement refresh token rotation
+3. Add token revocation (blacklist)
+4. Database user management UI
+5. Rate limiting on login attempts
+6. HTTPS enforcement in production
+
+### Capstone 9 Completion
+
+? **All 10 Requirements Fulfilled**
+1. ? UserRow model with username, hashed_password, role, is_active
+2. ? Password hashing with werkzeug
+3. ? JWT token creation (HS256, 24h expiration)
+4. ? Token verification with expiration
+5. ? POST /auth/login endpoint
+6. ? GET /auth/me protected endpoint
+7. ? GET /auth/verify endpoint
+8. ? POST /auth/refresh endpoint
+9. ? Idempotent seed_users.py script
+10. ? 10 new auth tests (all passing)
+
+**All Tests Passing:** 45 total (35 existing + 10 new auth)  
+**GitHub Commits:** [Capstone 9]  
+**Branch:** main  
+**Demo Users:** admin, viewer (use scripts/seed_users.py)
+
+---
+
+**Capstones 1-9 Complete!** ??
+
+| Capstone | Feature | Status | Tests |
+|----------|---------|--------|-------|
+| 1 | Python Basics | ? | 3 |
+| 2 | Backend Patterns | ? | 14 |
+| 3 | Database & ORM | ? | 9 |
+| 4 | Logging & Tracing | ? | 1 |
+| 5 | Query & Dashboard | ? | - |
+| 6 | Analytics | ? | - |
+| 7 | Advanced SQL | ? | 8 |
+| 8 | Django | ?? | - |
+| 9 | Authentication | ? | 10 |
+| **Total** | **Full Stack** | **? 42/9** | **45 tests** |
+

@@ -462,3 +462,69 @@
 {"device_id": "NONEXISTENT", "event": "api_device_get_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:28:07.186877Z"}
 {"device_id": "NONEXISTENT", "event": "device_not_found", "level": "warning", "logger": "app.service", "timestamp": "2026-12-04T09:28:07.188830Z"}
 {"error": "Device NONEXISTENT not found", "status_code": 404, "event": "device_not_found", "level": "warning", "logger": "app.main", "timestamp": "2026-12-04T09:28:07.190894Z"}
+{"method": "GET", "path": "/health", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.702678Z"}
+{"method": "POST", "path": "/devices", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.705932Z"}
+{"device_id": "RTR-101", "event": "api_device_create_started", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.708112Z"}
+{"device_id": "RTR-101", "reason": "duplicate", "event": "device_registration_failed", "level": "warning", "logger": "app.service", "timestamp": "2026-12-04T09:31:14.709575Z"}
+{"error": "Device RTR-101 already exists", "status_code": 409, "event": "device_conflict", "level": "warning", "logger": "app.main", "timestamp": "2026-12-04T09:31:14.710834Z"}
+{"method": "GET", "path": "/devices", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.713333Z"}
+{"status": null, "device_type": null, "search": null, "event": "api_devices_list_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.714913Z"}
+{"total": 3, "returned": 3, "offset": 0, "limit": 100, "event": "api_devices_list_returned", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.715920Z"}
+{"method": "GET", "path": "/devices/RTR-101", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.719116Z"}
+{"device_id": "RTR-101", "event": "api_device_get_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.720389Z"}
+{"device_id": "RTR-101", "event": "api_device_get_completed", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.721407Z"}
+{"method": "PATCH", "path": "/devices/RTR-101/status", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.723866Z"}
+{"device_id": "RTR-101", "new_status": "offline", "event": "api_device_status_update_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.725586Z"}
+{"device_id": "RTR-101", "old_status": "offline", "new_status": "offline", "event": "device_status_changed", "level": "info", "logger": "app.service", "timestamp": "2026-12-04T09:31:14.727242Z"}
+{"device_id": "RTR-101", "event": "api_device_status_update_completed", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.727680Z"}
+{"method": "GET", "path": "/alerts", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.730452Z"}
+{"event": "api_alerts_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.731978Z"}
+{"count": 1, "event": "api_alerts_returned", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.733491Z"}
+{"method": "PATCH", "path": "/devices/RTR-101/status", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.736666Z"}
+{"device_id": "RTR-101", "new_status": "offline", "event": "api_device_status_update_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.738528Z"}
+{"device_id": "RTR-101", "old_status": "offline", "new_status": "offline", "event": "device_status_changed", "level": "info", "logger": "app.service", "timestamp": "2026-12-04T09:31:14.740685Z"}
+{"device_id": "RTR-101", "event": "api_device_status_update_completed", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.740993Z"}
+{"method": "GET", "path": "/alerts", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.743554Z"}
+{"event": "api_alerts_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.744641Z"}
+{"count": 1, "event": "api_alerts_returned", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.745409Z"}
+{"method": "POST", "path": "/devices", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.748523Z"}
+{"device_id": "RTR-101", "event": "api_device_create_started", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.750468Z"}
+{"device_id": "RTR-101", "reason": "duplicate", "event": "device_registration_failed", "level": "warning", "logger": "app.service", "timestamp": "2026-12-04T09:31:14.751371Z"}
+{"error": "Device RTR-101 already exists", "status_code": 409, "event": "device_conflict", "level": "warning", "logger": "app.main", "timestamp": "2026-12-04T09:31:14.752411Z"}
+{"method": "GET", "path": "/devices/NONEXISTENT", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:31:14.754145Z"}
+{"device_id": "NONEXISTENT", "event": "api_device_get_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:31:14.755135Z"}
+{"device_id": "NONEXISTENT", "event": "device_not_found", "level": "warning", "logger": "app.service", "timestamp": "2026-12-04T09:31:14.755973Z"}
+{"error": "Device NONEXISTENT not found", "status_code": 404, "event": "device_not_found", "level": "warning", "logger": "app.main", "timestamp": "2026-12-04T09:31:14.757484Z"}
+{"method": "GET", "path": "/health", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.849065Z"}
+{"method": "POST", "path": "/devices", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.853008Z"}
+{"device_id": "RTR-101", "event": "api_device_create_started", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.854373Z"}
+{"device_id": "RTR-101", "reason": "duplicate", "event": "device_registration_failed", "level": "warning", "logger": "app.service", "timestamp": "2026-12-04T09:32:33.856109Z"}
+{"error": "Device RTR-101 already exists", "status_code": 409, "event": "device_conflict", "level": "warning", "logger": "app.main", "timestamp": "2026-12-04T09:32:33.857597Z"}
+{"method": "GET", "path": "/devices", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.859743Z"}
+{"status": null, "device_type": null, "search": null, "event": "api_devices_list_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.860968Z"}
+{"total": 3, "returned": 3, "offset": 0, "limit": 100, "event": "api_devices_list_returned", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.861908Z"}
+{"method": "GET", "path": "/devices/RTR-101", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.864325Z"}
+{"device_id": "RTR-101", "event": "api_device_get_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.865621Z"}
+{"device_id": "RTR-101", "event": "api_device_get_completed", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.866477Z"}
+{"method": "PATCH", "path": "/devices/RTR-101/status", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.868207Z"}
+{"device_id": "RTR-101", "new_status": "offline", "event": "api_device_status_update_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.869170Z"}
+{"device_id": "RTR-101", "old_status": "offline", "new_status": "offline", "event": "device_status_changed", "level": "info", "logger": "app.service", "timestamp": "2026-12-04T09:32:33.870202Z"}
+{"device_id": "RTR-101", "event": "api_device_status_update_completed", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.870355Z"}
+{"method": "GET", "path": "/alerts", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.872993Z"}
+{"event": "api_alerts_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.874035Z"}
+{"count": 1, "event": "api_alerts_returned", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.874766Z"}
+{"method": "PATCH", "path": "/devices/RTR-101/status", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.876828Z"}
+{"device_id": "RTR-101", "new_status": "offline", "event": "api_device_status_update_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.878218Z"}
+{"device_id": "RTR-101", "old_status": "offline", "new_status": "offline", "event": "device_status_changed", "level": "info", "logger": "app.service", "timestamp": "2026-12-04T09:32:33.879987Z"}
+{"device_id": "RTR-101", "event": "api_device_status_update_completed", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.880351Z"}
+{"method": "GET", "path": "/alerts", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.882661Z"}
+{"event": "api_alerts_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.883492Z"}
+{"count": 1, "event": "api_alerts_returned", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.884153Z"}
+{"method": "POST", "path": "/devices", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.886226Z"}
+{"device_id": "RTR-101", "event": "api_device_create_started", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.887242Z"}
+{"device_id": "RTR-101", "reason": "duplicate", "event": "device_registration_failed", "level": "warning", "logger": "app.service", "timestamp": "2026-12-04T09:32:33.888132Z"}
+{"error": "Device RTR-101 already exists", "status_code": 409, "event": "device_conflict", "level": "warning", "logger": "app.main", "timestamp": "2026-12-04T09:32:33.889045Z"}
+{"method": "GET", "path": "/devices/NONEXISTENT", "client": "127.0.0.1", "event": "request_started", "level": "info", "logger": "app.middleware", "timestamp": "2026-12-04T09:32:33.891194Z"}
+{"device_id": "NONEXISTENT", "event": "api_device_get_requested", "level": "info", "logger": "app.routes", "timestamp": "2026-12-04T09:32:33.892332Z"}
+{"device_id": "NONEXISTENT", "event": "device_not_found", "level": "warning", "logger": "app.service", "timestamp": "2026-12-04T09:32:33.893215Z"}
+{"error": "Device NONEXISTENT not found", "status_code": 404, "event": "device_not_found", "level": "warning", "logger": "app.main", "timestamp": "2026-12-04T09:32:33.894154Z"}
